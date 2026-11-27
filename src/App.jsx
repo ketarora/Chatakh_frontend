@@ -49,7 +49,7 @@ const App = () => {
         <AuthProvider>
           <BrowserRouter>
             {shouldUseClerk && <ClerkTokenBridge />}
-               {shouldUseClerk && <AccountSetupGate />}
+            {shouldUseClerk && <AccountSetupGate />}
             <Boot />
             <ScrollToTop />
             <Navbar />
@@ -59,12 +59,11 @@ const App = () => {
                 <Route path="/about" element={<About />} />
                 <Route path="/collections" element={<Collections />} />
                 <Route path="/collections/:mainCollection" element={<Collections />} />
-                <Route path="/navratri" element={<Collections />} />
                 <Route path="/cart" element={<Cart />} />
                 <Route path="/wishlist" element={<Wishlist />} />
                 <Route path="/product/:id" element={<ProductDetails />} />
                 <Route path="/admin" element={<AdminDashboard />} />
-               <Route path="/login/*" element={<Login />} />
+                <Route path="/login/*" element={<Login />} />
                 <Route path="/register/*" element={<Register />} />
                 <Route path="/my-orders" element={<MyOrders />} />
                 <Route path="*" element={<NotFound />} />

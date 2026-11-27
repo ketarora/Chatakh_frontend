@@ -7,6 +7,7 @@ import { getImageUrl } from "../utils/image";
 import { PageLoader } from "../components/Loader";
 import ProductCard from "../components/ProductCard";
 import { DEFAULT_SHIPPING_CHARGE, FREE_SHIPPING_THRESHOLD } from "../utils/shipping";
+import { isOutOfStock, maxBuyable } from "../utils/stock";
 
 const SIZES = ["S", "M", "L", "XL", "XXL"];
 
@@ -103,6 +104,8 @@ const ProductDetails = () => {
   }
 
   const wished = isWished(product._id);
+  const soldOut = isOutOfStock(product);
+  const buyable = maxBuyable(product);
   const images = product.images?.length ? product.images : ["/img1.jpeg"];
   const prev = () => setImgIdx((i) => (i === 0 ? images.length - 1 : i - 1));
   const next = () => setImgIdx((i) => (i === images.length - 1 ? 0 : i + 1));
@@ -148,7 +151,7 @@ const ProductDetails = () => {
         <div className="pd-info">
           <span className="qv-cat">{product.category || "Chatakh Edit"}</span>
           <h1>{product.name}</h1>
-          <p className="pd-price">₹{product.price}</p>
+          <p className="pd-price">₹{product.price}{soldOut && <span className="pd-oos-chip">Out of stock</span>}</p>
           <p className="pd-ship">{product.price >= FREE_SHIPPING_THRESHOLD ? "✦ Free shipping" : `+ ₹${product.shippingCharge || DEFAULT_SHIPPING_CHARGE} shipping`}</p>
 
           <label className="pd-label">Select Size</label>
@@ -177,19 +180,29 @@ const ProductDetails = () => {
             </div>
           )}
 
-          <label className="pd-label">Quantity</label>
-          <div className="pd-qty">
-            <button onClick={() => setQty(Math.max(1, qty - 1))}>−</button>
-            <b>{qty}</b>
-            <button onClick={() => setQty(Math.min(10, qty + 1))}>+</button>
-          </div>
+          {soldOut ? (
+            <p className="pd-oos">
+              ✦ Out of stock right now — <a href="https://www.instagram.com/chatakh_" target="_blank" rel="noreferrer">DM us</a> to know when it's back.
+            </p>
+          ) : (
+            <>
+              <label className="pd-label">Quantity</label>
+              <div className="pd-qty">
+                <button onClick={() => setQty(Math.max(1, qty - 1))} aria-label="Decrease quantity">−</button>
+                <b>{qty}</b>
+                <button onClick={() => setQty(Math.min(buyable, qty + 1))} disabled={qty >= buyable} aria-label="Increase quantity">+</button>
+              </div>
+              {buyable <= 3 && <p className="pd-left">Only {buyable} left in stock</p>}
+            </>
+          )}
 
           <div className="pd-actions">
             <button
               className={`qv-primary ${added ? "done" : ""}`}
-              onClick={() => { addToCart({ ...product, size, qty }); setAdded(true); setShowAdded(true); }}
+              disabled={soldOut}
+              onClick={() => { if (soldOut) return; addToCart({ ...product, size, qty }); setAdded(true); setShowAdded(true); }}
             >
-              {added ? "✓ Added to Bag" : "Add to Bag →"}
+              {soldOut ? "Out of Stock" : added ? "✓ Added to Bag" : "Add to Bag →"}
             </button>
             <button className={`qv-save ${wished ? "saved" : ""}`} onClick={() => toggleWishlist(product)}>
               {wished ? "♥" : "♡"}

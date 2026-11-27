@@ -24,8 +24,8 @@ const Footer = () => {
         <div className="ticker-track">
           {[...Array(2)].map((_, k) => (
             <span key={k} className="ticker-set">
-              <span>CHATAKH ✦ BORN TO STAND OUT ✦ HANDCRAFTED ✦ NAVRATRI EDIT ✦&nbsp;</span>
-              <span>CHATAKH ✦ BORN TO STAND OUT ✦ HANDCRAFTED ✦ NAVRATRI EDIT ✦&nbsp;</span>
+              <span>CHATAKH ✦ BORN TO STAND OUT ✦ HANDCRAFTED ✦ BANDHEJ EDIT ✦&nbsp;</span>
+              <span>CHATAKH ✦ BORN TO STAND OUT ✦ HANDCRAFTED ✦ BANDHEJ EDIT ✦&nbsp;</span>
             </span>
           ))}
         </div>
@@ -48,7 +48,7 @@ const Footer = () => {
           <Link to="/collections">Collections</Link>
           <Link to="/collections/threads-of-aura">Threads of Aura</Link>
           <Link to="/collections/colors-of-aura">Colors of Aura</Link>
-          <Link to="/navratri">Navratri Edit ❀</Link>
+          <Link to="/collections/bandhani">Bandhej Edit</Link>
           <a className="f-mail" href="mailto:support@chatakh.com">support@chatakh.com</a>
         </div>
 

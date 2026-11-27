@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { useWishlist } from "../context/WishlistContext";
-import { getProductImage } from "../utils/image";
+import { getProductImage, cardFallback } from "../utils/image";
+import { isOutOfStock } from "../utils/stock";
 import { useTilt } from "../hooks/useReveal";
 
 const ProductCard = ({ product, onQuickView, tag }) => {
@@ -11,12 +12,13 @@ const ProductCard = ({ product, onQuickView, tag }) => {
 
   const wished = isWished(product._id);
   const img = getProductImage(product);
+  const sold = isOutOfStock(product);
   const open = () => navigate(`/product/${product._id}`);
 
   return (
     <article
       ref={tiltRef}
-      className="pin-card"
+      className={`pin-card${sold ? " is-sold" : ""}`}
       role="button"
       tabIndex={0}
       aria-label={`View ${product.name}`}
@@ -24,8 +26,9 @@ const ProductCard = ({ product, onQuickView, tag }) => {
       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } }}
     >
       <div className="pin-media">
-        <img src={img} alt={product.name} loading="lazy" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = "/img1.jpeg"; }} />
+        <img src={img} alt={product.name} loading="lazy" onError={(e) => { const el = e.currentTarget; el.onerror = null; el.src = cardFallback(product._id); }} />
         <span className="pin-shine" />
+        {sold && <span className="pin-soldout">Out of stock</span>}
         <div className="pin-top">
           <span className="pin-chip">{tag || product.category || "New Drop"}</span>
           <button

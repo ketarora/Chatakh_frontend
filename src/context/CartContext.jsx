@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react";
+import { maxBuyable } from "../utils/stock";
 
 const CartContext = createContext();
 
@@ -23,7 +24,9 @@ export const CartProvider = ({ children }) => {
   }, [cart]);
 
   const addToCart = (product) => {
-    const qty = Math.min(10, Math.max(1, product.qty || 1));
+    const room = maxBuyable(product);
+    if (room <= 0) return false;
+    const qty = Math.min(room, Math.max(1, product.qty || 1));
     setCart((prevCart) => {
       const key = lineKey(product);
       const exists = prevCart.find((p) => lineKey(p) === key);
@@ -31,7 +34,7 @@ export const CartProvider = ({ children }) => {
       if (exists) {
         return prevCart.map((p) =>
           lineKey(p) === key
-            ? { ...p, qty: Math.min(10, (p.qty || 1) + qty) }
+            ? { ...p, qty: Math.min(room, (p.qty || 1) + qty) }
             : p
         );
       }
@@ -50,7 +53,7 @@ export const CartProvider = ({ children }) => {
     setCart((prev) =>
       prev.map((p) =>
         lineKey(p) === `${id}__${size || "OS"}`
-          ? { ...p, qty: Math.min(10, Math.max(1, (p.qty || 1) + delta)) }
+          ? { ...p, qty: Math.max(1, Math.min(maxBuyable(p), (p.qty || 1) + delta)) }
           : p
       )
     );

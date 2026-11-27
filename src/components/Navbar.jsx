@@ -51,7 +51,7 @@ const Navbar = ({ onSearch }) => {
         <div className="announce-track">
           {[...Array(2)].map((_, k) => (
             <span key={k} className="announce-set">
-              <span>✦ Navratri Edit is live ❀</span>
+              <span>✦ Bandhej Edit is live 🎉</span>
               <span>✦ Free shipping over ₹999</span>
               <span>✦ Handcrafted in India</span>
             </span>
@@ -69,7 +69,6 @@ const Navbar = ({ onSearch }) => {
             <NavLink to="/" className={linkCls}>Home</NavLink>
             <NavLink to="/about" className={linkCls}>About</NavLink>
             <NavLink to="/collections" className={linkCls}>Collections</NavLink>
-            <NavLink to="/navratri" className={linkCls}>Navratri ❀</NavLink>
           </div>
 
           <form className={`pill-search ${searchOpen ? "open" : ""}`} onSubmit={submitSearch}>
@@ -129,7 +128,6 @@ const Navbar = ({ onSearch }) => {
           <NavLink to="/" className={linkCls}>Home</NavLink>
           <NavLink to="/about" className={linkCls}>About</NavLink>
           <NavLink to="/collections" className={linkCls}>Collections</NavLink>
-          <NavLink to="/navratri" className={linkCls}>Navratri ❀</NavLink>
           <NavLink to="/wishlist" className={linkCls}>Wishlist ({count})</NavLink>
           <NavLink to="/cart" className={linkCls}>Cart ({cart.length})</NavLink>
           <NavLink to="/my-orders" className={linkCls}>My Orders</NavLink>

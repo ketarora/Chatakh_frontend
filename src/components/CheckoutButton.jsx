@@ -1,8 +1,9 @@
 import api from "../api/axios";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useCart } from "../context/CartContext";
 import * as Clerk from "@clerk/clerk-react";
 import { getCartShipping, getCartSubtotal } from "../utils/shipping";
+import { isOutOfStock } from "../utils/stock";
 
 const useSafeAuth = () => {
   try {
@@ -20,6 +21,28 @@ const CheckoutButton = () => {
   const subtotal = getCartSubtotal(cart);
   const shippingCost = getCartShipping(cart);
   const total = subtotal + shippingCost;
+  // Bag lines carry a stock snapshot from when they were added, so re-check the
+  // live catalogue once on open: a piece marked 0 in admin must block checkout
+  // even if it was added before that. If the call fails, the snapshot still wins.
+  const [liveSold, setLiveSold] = useState([]);
+  useEffect(() => {
+    let alive = true;
+    api.get("/api/products?limit=200")
+      .then(({ data }) => {
+        if (!alive || !Array.isArray(data)) return;
+        const byId = new Map(data.map((p) => [p._id, p]));
+        const names = cart
+          .filter((i) => { const p = byId.get(i._id); return p ? isOutOfStock(p) : false; })
+          .map((i) => i.name);
+        setLiveSold(names);
+      })
+      .catch(() => { /* offline — fall back to the snapshot below */ });
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const soldNames = [...new Set([...cart.filter(isOutOfStock).map((i) => i.name), ...liveSold])];
+  const canOrder = soldNames.length === 0;
 const [address, setAddress] = useState({
   fullName: "",
   address: "",
@@ -59,6 +82,10 @@ const [method, setMethod] = useState("online"); // "online" | "cod"
   };
 
   const placeCodOrder = async () => {
+    if (!canOrder) {
+      setError("Some pieces in your bag are out of stock — remove them to place the order.");
+      return;
+    }
     try {
       setError(null);
       if (!validateAddress()) return;
@@ -93,6 +120,10 @@ const [method, setMethod] = useState("online"); // "online" | "cod"
   };
 
   const payNow = async () => {
+    if (!canOrder) {
+      setError("Some pieces in your bag are out of stock — remove them to place the order.");
+      return;
+    }
     try {
       setError(null);
       // Validate address
@@ -267,6 +298,12 @@ const [method, setMethod] = useState("online"); // "online" | "cod"
         </div>
       )}
 
+      {!canOrder && (
+        <div className="bg-red-50 text-red-600 rounded-xl p-4 mb-4 border border-red-200 text-sm font-semibold">
+          Out of stock: {soldNames.join(", ")}. Remove from the bag to checkout.
+        </div>
+      )}
+
       <div className="pay-methods">
         <button type="button" className={`pm-chip ${method === "online" ? "on" : ""}`} onClick={() => setMethod("online")}>
           💳 Pay Online
@@ -281,7 +318,7 @@ const [method, setMethod] = useState("online"); // "online" | "cod"
 
       <button 
         onClick={method === "cod" ? placeCodOrder : payNow}
-        disabled={isLoading}
+        disabled={isLoading || !canOrder}
         className={`w-full ${isLoading ? 'bg-blue-400 cursor-not-allowed' : 'bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700'} text-white py-4 rounded-xl font-semibold shadow-lg shadow-blue-400/50 hover:shadow-xl transition-all duration-300 transform ${isLoading ? '' : 'hover:scale-105'}`}
       >
         {isLoading ? (

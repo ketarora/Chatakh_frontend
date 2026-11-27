@@ -1,21 +1,8 @@
 import axios from "axios";
+import { API_BASE } from "../utils/apiBase";
 
-// Get base URL from environment or construct from current location
-const getBaseURL = () => {
-  const envURL = import.meta.env.VITE_API_URL;
-  if (envURL && envURL.trim()) {
-    return envURL;
-  }
-  // Fallback for production (if env var not set)
-  if (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") {
-    return "http://localhost:5000";
-  }
-  // For production deployment
-  return "https://chatakh-creations.onrender.com";
-};
-
-const baseURL = getBaseURL();
-console.log("✅ API Base URL:", baseURL);
+const baseURL = API_BASE;
+console.log("✅ API Base URL:", baseURL || "(same origin via vite proxy)");
 
 const api = axios.create({
   baseURL,

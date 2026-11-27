@@ -1,35 +1,44 @@
 import { Link } from "react-router-dom";
 import { useEffect, useMemo, useRef, useState } from "react";
 import api from "../api/axios";
-import { getImageUrl } from "../utils/image";
+import { curate, storefrontList } from "../utils/catalog";
+import { getImageUrl, cardFallback } from "../utils/image";
 import { useReveal, useTilt } from "../hooks/useReveal";
 import ProductCard from "../components/ProductCard";
 import QuickView from "../components/QuickView";
 import { GridSkeleton } from "../components/Loader";
 
-const FALLBACK_IMGS = ["/demo-1.jpg", "/demo-2.jpg", "/demo-3.jpg", "/demo-4.jpg", "/demo-5.jpg", "/demo-6.jpg"];
+// Hero reel: one collection per slide, auto-changing (pauses on hover/tap).
+//
+// `pos` is the object-position focal point, set per photo after measuring each
+// one. Every source here is a different shape, and a plain "top center" crop
+// threw away 20-35% of the frame — that's what was cutting heads off:
+//   hero-twirl      692x803  (0.86) head at ~20%  → keep a little headroom
+//   house-bandhej  1189x1280 (0.93) head at ~29%  → sit just under the top
+//   house-threads   895x1280 (0.70) head at ~26%  → tall photo, bias downwards
+//   house-colors   1080x1064 (1.02) ~square      → centre
+//   cat-couple      853x1280 (0.67) heads at ~12% → barely crop the top
+//   house-acc      1280x960  (1.33) landscape    → centre
+const HERO_SLIDES = [
+  { img: "/hero-twirl.jpg", fallback: "/demo-1.jpg", pos: "50% 22%", tag: "New drop", title: "Twirl-tested lehengas", sub: "Festive fits that move with you", to: "/collections" },
+  { img: "/house-bandhej.jpg", fallback: "/img3.jpeg", pos: "50% 18%", tag: "New launch 🎉", title: "Bandhej — The Sheer Edit", sub: "Hand-tied dots, sheer drapes", to: "/collections/bandhani" },
+  { img: "/house-threads.jpg", fallback: "/threads of aura.png", pos: "50% 25%", tag: "Collection", title: "The Threads of Aura", sub: "Everyday luxe, woven by hand", to: "/collections/threads-of-aura" },
+  { img: "/house-colors.png", fallback: "/colors of aura.png", pos: "50% 50%", tag: "Collection", title: "The Colors of Aura", sub: "Nine festive moods, endless colour", to: "/collections/colors-of-aura" },
+  { img: "/cat-couple.jpg", fallback: "/demo-2.jpg", pos: "50% 8%", tag: "Couple", title: "Matchy, but make it fashion", sub: "His & her festive sets", to: "/collections?category=couple" },
+  { img: "/house-acc.jpg", fallback: "/cat-acc.jpg", pos: "50% 50%", tag: "Accessories", title: "The finishing touch", sub: "Jhumkas, juttis & side-ups", to: "/collections?category=accessories" },
+];
 
 /* ---------------- HERO: split layout — text can NEVER cover faces ---------------- */
 const Hero = () => {
-  const photoRef = useRef(null);
+  const [slide, setSlide] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const current = HERO_SLIDES[slide];
 
   useEffect(() => {
-    // rAF-throttled parallax: writes straight to the DOM, zero re-renders.
-    let raf = 0;
-    const onScroll = () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        if (photoRef.current) {
-          photoRef.current.style.transform = `translateY(${window.scrollY * 0.12}px) scale(1.1)`;
-        }
-      });
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      cancelAnimationFrame(raf);
-    };
-  }, []);
+    if (paused) return;
+    const t = setInterval(() => setSlide((s) => (s + 1) % HERO_SLIDES.length), 4600);
+    return () => clearInterval(t);
+  }, [paused]);
 
   return (
     <section className="hero-split">
@@ -42,7 +51,7 @@ const Hero = () => {
         <p className="hs-sub">Festive fashion that moves with you — twirl-tested lehengas, co-ords & statements in full Chatakh colour.</p>
         <div className="hero-ctas">
           <Link to="/collections" className="btn-primary">Explore the Edit <span>→</span></Link>
-          <Link to="/navratri" className="btn-outline">Navratri Edit ❀</Link>
+          <Link to="/collections/bandhani" className="btn-outline">Bandhej Edit →</Link>
         </div>
         <div className="hs-meta">
           <span>✦ 4.9 loved by 2k+ shoppers</span>
@@ -50,13 +59,55 @@ const Hero = () => {
         </div>
       </div>
 
-      <div className="hs-photo">
-        <div ref={photoRef} className="hs-photo-inner" style={{ transform: "scale(1.1)" }}>
-          <img src="/hero-twirl.jpg" alt="Chatakh festive model twirling" loading="eager" decoding="async" onError={(e) => { const el = e.currentTarget; el.onerror = null; el.src = "/demo-1.jpg"; el.onerror = () => { el.src = "/COVER_.png"; }; }} />
+      <div
+        className="hs-photo"
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+        onTouchStart={() => setPaused(true)}
+        onTouchEnd={() => setPaused(false)}
+      >
+        {HERO_SLIDES.map((s, i) => (
+          <div key={s.img} className={`hero-slide ${i === slide ? "on" : ""}`} aria-hidden={i !== slide}>
+            <img
+              className="hero-slide-img"
+              src={s.img}
+              alt={s.title}
+              loading={i === 0 ? "eager" : "lazy"}
+              decoding="async"
+              style={{ objectPosition: s.pos }}
+              onError={(e) => {
+                const el = e.currentTarget;
+                if (el.dataset.fb) return;
+                el.dataset.fb = "1";
+                el.src = s.fallback;
+              }}
+            />
+          </div>
+        ))}
+        <span className="hero-slide-scrim" aria-hidden="true" />
+
+        <div className="hero-dots" role="tablist" aria-label="Collections">
+          {HERO_SLIDES.map((s, i) => (
+            <button
+              key={s.img}
+              role="tab"
+              aria-selected={i === slide}
+              aria-label={s.title}
+              className={i === slide ? "on" : ""}
+              onClick={() => setSlide(i)}
+            />
+          ))}
         </div>
 
+        <Link to={current.to} key={slide} className="hero-slide-cap" aria-label={`Shop ${current.title}`}>
+          <span className="hsc-tag">{current.tag}</span>
+          <b>{current.title}</b>
+          <em>{current.sub}</em>
+          <span className="hsc-go">Shop this →</span>
+        </Link>
+
         <span className="hero-sticker s1">✦ new drop</span>
-        <span className="hero-sticker s2">Navratri Edit ❀</span>
+        <span className="hero-sticker s2">{current.tag}</span>
 
         {/* The trio — overlapping the split, deliberately crooked */}
         <a href="#about" className="hero-trio" aria-label="Meet the founders">
@@ -87,7 +138,7 @@ const Featured = ({ products, link, onQuickView }) => {
   const touchStart = useRef(null);
   const canHover = useRef(typeof window !== "undefined" && window.matchMedia("(hover: hover)").matches);
   const [ref, visible] = useReveal();
-  const list = products.length ? products : FALLBACK_IMGS.map((src, i) => ({ _id: `fb-${i}`, name: `Chatakh Muse ${i + 1}`, price: 1499 + i * 200, category: "Featured", images: [src], description: "Festive statement from the house of Chatakh." }));
+  const list = products;
   const len = list.length;
 
   useEffect(() => {
@@ -148,7 +199,7 @@ const Featured = ({ products, link, onQuickView }) => {
               onClick={() => onQuickView?.(p)}
               onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onQuickView?.(p); } }}
             >
-              <img src={getImageUrl(p.images?.[0])} alt={p.name} onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = "/img1.jpeg"; }} />
+              <img src={getImageUrl(p.images?.[0])} alt={p.name} onError={(e) => { const el = e.currentTarget; el.onerror = null; el.src = cardFallback(p._id); }} />
               <span className="feat-num">{String(idx + 1).padStart(2, "0")}</span>
               <div className="feat-cap">
                 <b>{p.name}</b>
@@ -175,33 +226,6 @@ const Featured = ({ products, link, onQuickView }) => {
 
       <div className="feat-pill-row">
         <Link to={link || "/collections/threads-of-aura"} className="feat-pill">{activeName} →</Link>
-      </div>
-    </section>
-  );
-};
-
-/* ---------------- COLORS OF AURA banner ---------------- */
-const AuraBanner = () => {
-  const [ref, visible] = useReveal();
-  const tilt = useTilt(9);
-  return (
-    <section ref={ref} className={`section aura reveal ${visible ? "revealed" : ""}`}>
-      <div className="aura-grid">
-        <div className="aura-copy">
-          <p className="eyebrow">❀ The festive headline</p>
-          <h2>The Colors <em>of Aura</em></h2>
-          <p className="aura-tag">Festive palettes, nine moods, infinite twirls.</p>
-          <div className="aura-swatches">
-            {["#ec0080", "#ff5da2", "#ffb300", "#00aeb2", "#7c3aed", "#16a34a", "#f97316", "#eab308", "#ef4444"].map((c) => (
-              <i key={c} style={{ background: c }} />
-            ))}
-          </div>
-          <Link to="/collections/colors-of-aura" className="btn-primary">View more <span>→</span></Link>
-        </div>
-        <div ref={tilt} className="aura-media tilt">
-          <img src="/colors of aura.png" alt="The Colors of Aura" onError={(e) => { e.currentTarget.src = "/img2.jpeg"; }} />
-          <span className="aura-badge">❀ twirl tested</span>
-        </div>
       </div>
     </section>
   );
@@ -368,37 +392,82 @@ const ExploreHouse = () => {
   );
 };
 
+/* ---------------- FEATURED with no catalogue: real edits, never fake products ---------------- */
+const COLLECTION_CARDS = [
+  { name: "The Threads of Aura", tag: "Collection", note: "Everyday luxe, woven by hand", img: "/house-threads.jpg", pos: "50% 20%", to: "/collections/threads-of-aura" },
+  { name: "The Colors of Aura", tag: "Collection", note: "Nine festive moods, endless colour", img: "/house-colors.png", pos: "50% 50%", to: "/collections/colors-of-aura" },
+  { name: "Bandhej — The Sheer Edit", tag: "New launch", note: "Hand-tied dots, sheer drapes", img: "/house-bandhej.jpg", pos: "50% 16%", to: "/collections/bandhani" },
+  { name: "Accessories", tag: "Accessories", note: "Jhumkas, juttis & side-ups", img: "/house-acc.jpg", pos: "50% 50%", to: "/collections/accessories" },
+];
+
+const FeaturedFallback = ({ failed, onRetry }) => (
+  <section id="featured" className="section featured-fallback">
+    <div className="sec-head">
+      <p className="eyebrow">✦ Fresh off the karigar's table</p>
+      <h2>Shop the <em>Collections</em></h2>
+      <p className="sec-sub">
+        {failed
+          ? "Our live catalogue didn't answer just now — nothing is lost, the edits below are all open."
+          : "New drops are being shot as we speak. Start with an edit below."}
+      </p>
+    </div>
+    <div className="cf-grid">
+      {COLLECTION_CARDS.map((c) => (
+        <Link key={c.name} to={c.to} className="cf-card">
+          <span className="cf-media">
+            <img src={c.img} alt={c.name} loading="lazy" style={{ objectPosition: c.pos }} />
+          </span>
+          <span className="cf-body">
+            <small>{c.tag}</small>
+            <b>{c.name}</b>
+            <em>{c.note}</em>
+            <span className="cf-go">Shop this edit →</span>
+          </span>
+        </Link>
+      ))}
+    </div>
+    <div className="cf-foot">
+      <button type="button" className="cf-retry" onClick={onRetry}>↻ Try loading products again</button>
+    </div>
+  </section>
+);
+
 /* ---------------- PAGE ---------------- */
 const Home = () => {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [quickView, setQuickView] = useState(null);
 
   useEffect(() => {
     let alive = true;
+    setLoading(true);
+    setFailed(false);
     // Fetch BIG limit so ALL products show up across sections (owner complaint).
     api.get("/api/products?limit=60")
-      .then((res) => { if (alive) setProducts(Array.isArray(res.data) ? res.data : []); })
-      .catch(() => { if (alive) setProducts([]); })
+      .then((res) => {
+        if (!alive) return;
+        const list = storefrontList(res.data);
+        setProducts(list);
+      })
+      .catch(() => { if (alive) { setProducts([]); setFailed(true); } })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
-  }, []);
+  }, [reloadKey]);
 
   const featured = useMemo(() => {
-    // Prime focus: Navratri → Colors. Never Threads of Aura.
+    // Featured reel: Bandhej is the headline edit → then Colors → then the rest.
     // Slug-normalized so "Colors of Aura", "colors-of-aura", "the_colors_of_aura" all match.
     const slug = (v) => (v || "").toString().toLowerCase().replace(/^the[\s-]+/, "").replace(/[\s_]+/g, "-").trim();
     const by = (s) => products.filter((p) => slug(p.mainCollection) === s);
-    const notThreads = (p) => slug(p.mainCollection) !== "threads-of-aura";
-    const nav = products.filter((p) => p.isNavratri === true || slug(p.mainCollection) === "navratri");
-    if (nav.length) return { items: nav.slice(0, 8), to: "/navratri" };
+    const bandhej = by("bandhani");
+    if (bandhej.length) return { items: curate(bandhej).slice(0, 8), to: "/collections/bandhani" };
     const colors = by("colors-of-aura");
-    if (colors.length) return { items: colors.slice(0, 8), to: "/collections/colors-of-aura" };
-    const festive = products.filter((p) => notThreads(p) && /navratri|garba|dandiya|festive/i.test(`${p.name} ${p.description} ${p.subcategory || ""}`));
-    if (festive.length) return { items: festive.slice(0, 8), to: "/collections/colors-of-aura" };
-    const rest = products.filter(notThreads);
-    if (rest.length) return { items: rest.slice(0, 8), to: "/collections" };
-    return { items: products.slice(0, 8), to: "/collections/threads-of-aura" };
+    if (colors.length) return { items: curate(colors).slice(0, 8), to: "/collections/colors-of-aura" };
+    const rest = products.filter((p) => slug(p.mainCollection) !== "threads-of-aura");
+    if (rest.length) return { items: curate(rest).slice(0, 8), to: "/collections" };
+    return { items: curate(products).slice(0, 8), to: "/collections" };
   }, [products]);
 
   return (
@@ -407,11 +476,12 @@ const Home = () => {
 
       {loading ? (
         <section className="section"><GridSkeleton count={4} /></section>
-      ) : (
+      ) : featured.items.length ? (
         <Featured products={featured.items} link={featured.to} onQuickView={setQuickView} />
+      ) : (
+        <FeaturedFallback failed={failed} onRetry={() => setReloadKey((k) => k + 1)} />
       )}
 
-      <AuraBanner />
       <Story />
       <Insta />
       <ShopByCat />

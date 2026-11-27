@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import api from "../api/axios";
 import ProductCard from "../components/ProductCard";
 import QuickView from "../components/QuickView";
-import NavratriHero, { expandQuery, GarbaBand, DropPreview } from "../components/Navratri";
+import { expandQuery } from "../utils/colors";
+import { curate, storefrontList } from "../utils/catalog";
 import { GridSkeleton } from "../components/Loader";
 
 const MAIN = [
@@ -12,6 +13,9 @@ const MAIN = [
   { value: "accessories", name: "Accessories", img: "/house-acc.jpg", fallback: "/cat-acc.jpg", tag: "Accessories" },
   { value: "bandhani", name: "Bandhej - The Sheer Edit", img: "/house-bandhej.jpg", fallback: "/img3.jpeg", tag: "New Launch 🎉" },
 ];
+
+// Cards rendered per batch — the catalogue can grow without dumping it all at once.
+const PAGE = 12;
 
 const CATS = [
   { value: "all", label: "All" },
@@ -24,10 +28,6 @@ const CATS = [
 
 const Collections = () => {
   const { mainCollection } = useParams();
-  const location = useLocation();
-  // /navratri is its OWN festive page. /collections/colors-of-aura stays a
-  // normal backend-driven collection, exactly like threads-of-aura.
-  const isNavratriPage = location.pathname.startsWith("/navratri");
   const [searchParams, setSearchParams] = useSearchParams();
   const categoryParam = searchParams.get("category") || "all";
   const searchParam = searchParams.get("search") || "";
@@ -36,6 +36,7 @@ const Collections = () => {
   const [loading, setLoading] = useState(true);
   const [quickView, setQuickView] = useState(null);
   const [sort, setSort] = useState("featured");
+  const [visible, setVisible] = useState(PAGE);
 
   const selected = MAIN.find((c) => c.value === mainCollection);
 
@@ -44,7 +45,7 @@ const Collections = () => {
     setLoading(true);
     // Fetch everything once — then filter client-side so nothing ever "disappears".
     api.get("/api/products?limit=200")
-      .then((res) => { if (alive) setAllProducts(Array.isArray(res.data) ? res.data : []); })
+      .then((res) => { if (alive) setAllProducts(storefrontList(res.data)); })
       .catch(() => { if (alive) setAllProducts([]); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
@@ -59,10 +60,6 @@ const Collections = () => {
       if (inCollection.length) list = inCollection;
       else if (selected.value === "accessories") list = [];
       else collectionFallback = true;
-    }
-    // Navratri page shows flagged products + legacy navratri-collection ones.
-    if (isNavratriPage) {
-      list = list.filter((p) => p.isNavratri === true || (p.mainCollection || "").toLowerCase() === "navratri");
     }
     if (categoryParam === "accessories") {
       const matches = list.filter((p) =>
@@ -89,11 +86,15 @@ const Collections = () => {
     if (sort === "price-low") arr.sort((a, b) => (a.price || 0) - (b.price || 0));
     else if (sort === "price-high") arr.sort((a, b) => (b.price || 0) - (a.price || 0));
     else if (sort === "name") arr.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+    else return curate(arr);
     return arr;
   }, [productsMemo.list, sort]);
 
   const products = sorted;
   const collectionFallback = productsMemo.collectionFallback;
+
+  // New filter, search or sort → start the list from the first card again.
+  useEffect(() => { setVisible(PAGE); }, [productsMemo, sort]);
 
   const setCat = (v) => {
     const next = new URLSearchParams(searchParams);
@@ -103,19 +104,13 @@ const Collections = () => {
 
   return (
     <div className="collections">
-      {isNavratriPage ? (
-        <NavratriHero
-          onCelebrate={() => document.getElementById("nav-grid")?.scrollIntoView({ behavior: "smooth" })}
-        />
-      ) : (
-        <div className="coll-hero">
-          <p className="eyebrow light">{selected ? "✦ Signature edit" : "✦ The full wardrobe"}</p>
-          <h1>{selected ? selected.name : "Collections"}</h1>
-          <p>{products.length} pieces · {searchParam ? `matching “${searchParam}”` : "handcrafted & ready to ship"}</p>
-        </div>
-      )}
+      <div className="coll-hero">
+        <p className="eyebrow light">{selected ? "✦ Signature edit" : "✦ The full wardrobe"}</p>
+        <h1>{selected ? selected.name : "Collections"}</h1>
+        <p>{loading ? "Loading the wardrobe…" : `${products.length} piece${products.length === 1 ? "" : "s"} · ${searchParam ? `matching “${searchParam}”` : "handcrafted & ready to ship"}`}</p>
+      </div>
 
-      {!selected && !isNavratriPage && (
+      {!selected && (
         <div className="coll-cards">
           {MAIN.map((c) => (
             <Link key={c.value} to={c.to || `/collections/${c.value}`} className="coll-card">
@@ -136,7 +131,7 @@ const Collections = () => {
       </div>
 
       <div className="coll-tools">
-        <p className="coll-count">{!loading && `${products.length} piece${products.length === 1 ? "" : "s"}`}</p>
+        <p className="coll-count">{!loading && (products.length > visible ? `Showing ${visible} of ${products.length}` : `${products.length} piece${products.length === 1 ? "" : "s"}`)}</p>
         <label className="sort-wrap">
           Sort
           <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort products">
@@ -159,22 +154,15 @@ const Collections = () => {
       {loading ? (
         <div className="section"><GridSkeleton count={8} /></div>
       ) : products.length === 0 ? (
-        isNavratriPage ? (
-          <>
-            <DropPreview onQuickView={setQuickView} />
-            <p className="fallback-note">❀ Real Navratri pieces drop soon — meanwhile, <Link to="/collections">browse everything →</Link></p>
-          </>
-        ) : (
-          <div className="empty-box">
-            <p className="empty-face">(◕‿◕)</p>
-            <h3>Nothing here yet…</h3>
-            <p>Try a different category — or be the first to ask for it on Instagram.</p>
-            <Link to="/collections" className="btn-primary">See everything →</Link>
-          </div>
-        )
+        <div className="empty-box">
+          <p className="empty-face">(◕‿◕)</p>
+          <h3>Nothing here yet…</h3>
+          <p>Try a different category — or be the first to ask for it on Instagram.</p>
+          <Link to="/collections" className="btn-primary">See everything →</Link>
+        </div>
       ) : (
         <div className="masonry pad" id="nav-grid">
-          {products.map((p, i) => (
+          {products.slice(0, visible).map((p, i) => (
             <div key={p._id + i} className="masonry-item" style={{ "--d": `${(i % 10) * 60}ms` }}>
               <ProductCard product={p} onQuickView={setQuickView} />
             </div>
@@ -182,11 +170,16 @@ const Collections = () => {
         </div>
       )}
 
+      {!loading && products.length > visible && (
+        <div className="coll-more-wrap">
+          <button type="button" className="coll-more" onClick={() => setVisible((v) => v + PAGE)}>
+            Show {Math.min(PAGE, products.length - visible)} more · {products.length - visible} left →
+          </button>
+        </div>
+      )}
+
       {quickView && <QuickView product={quickView} onClose={() => setQuickView(null)} />}
 
-      {isNavratriPage && !loading && products.length > 0 && (
-        <GarbaBand onShop={() => document.getElementById("nav-grid")?.scrollIntoView({ behavior: "smooth" })} />
-      )}
     </div>
   );
 };

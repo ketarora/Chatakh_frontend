@@ -43,7 +43,6 @@ const AdminDashboard = () => {
     { value: "colors-of-aura", label: "The Colors of Aura" },
     { value: "accessories", label: "Accessories" },
     { value: "bandhani", label: "Bandhej - The Sheer Edit" },
-    { value: "navratri", label: "Navratri Edit" },
   ];
 
   // Define subcategories for each category
@@ -218,7 +217,7 @@ const AdminDashboard = () => {
 
   /* ---------------- CREATE PRODUCT ---------------- */
   const submit = async () => {
-    if (!form.name || !form.description || !form.price || !form.stock) {
+    if (!form.name || !form.description || form.price === "" || form.stock === "") {
       alert("All fields are required");
       return;
     }
@@ -479,14 +478,6 @@ const AdminDashboard = () => {
                 ))}
               </select>
             )}
-            <label className="nav-toggle">
-              <input
-                type="checkbox"
-                checked={Boolean(form.isNavratri)}
-                onChange={(e) => setForm({ ...form, isNavratri: e.target.checked })}
-              />
-              <span>❀ Show in Navratri Edit page too (keeps its own collection)</span>
-            </label>
           </div>
 
           <textarea
@@ -614,14 +605,6 @@ const AdminDashboard = () => {
                   ))}
                 </select>
               )}
-              <label className="nav-toggle">
-                <input
-                  type="checkbox"
-                  checked={Boolean(form.isNavratri)}
-                  onChange={(e) => setForm({ ...form, isNavratri: e.target.checked })}
-                />
-                <span>❀ Show in Navratri Edit page too (keeps its own collection)</span>
-              </label>
             </div>
 
             <textarea
@@ -729,11 +712,13 @@ const AdminDashboard = () => {
                     <div className="flex-1">
                       <p className="font-semibold text-slate-900 text-lg">
                         {p.name}
-                        {p.isNavratri && <span className="nav-flag">❀ Navratri</span>}
                       </p>
                       <p className="text-sm text-gray-600 line-clamp-1">{p.description}</p>
                       <div className="flex items-center gap-2 mt-1">
                         <p className="text-lg font-bold text-blue-400">₹{p.price}</p>
+                        <span className={`text-xs px-2 py-1 rounded-md font-semibold border ${p.stock == null ? "bg-gray-50 text-gray-600 border-gray-200" : Number(p.stock) > 0 ? "bg-green-50 text-green-700 border-green-200" : "bg-red-50 text-red-600 border-red-200"}`}>
+                          {p.stock == null ? "Stock: —" : Number(p.stock) > 0 ? `Stock: ${p.stock}` : "Out of stock"}
+                        </span>
                         {p.shippingCharge > 0 && (
                           <span className="bg-blue-50 text-blue-600 text-xs px-2 py-1 rounded-md font-semibold border border-blue-200">
                             + ₹{p.shippingCharge} Shipping

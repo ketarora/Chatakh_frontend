@@ -1,4 +1,19 @@
+import { API_BASE } from "./apiBase";
+
 export const PLACEHOLDER = "/img1.jpeg";
+
+// Never show the same photo on every broken card: pick a different local
+// look per product (stable, so it doesn't flicker between renders).
+const CARD_FALLBACKS = ["/demo-1.jpg", "/demo-2.jpg", "/demo-3.jpg", "/demo-4.jpg", "/demo-5.jpg", "/demo-6.jpg"];
+export const cardFallback = (seed) => {
+  let n = 0;
+  if (typeof seed === "string") {
+    for (let i = 0; i < seed.length; i += 1) n = (n * 31 + seed.charCodeAt(i)) >>> 0;
+  } else {
+    n = Number(seed) || 0;
+  }
+  return CARD_FALLBACKS[Math.abs(n) % CARD_FALLBACKS.length];
+};
 
 // Robust image URL resolver — fixes backend photos not loading.
 // Handles: Cloudinary full URLs, Windows backslashes, leading/trailing
@@ -23,7 +38,7 @@ export const getImageUrl = (imagePath) => {
     .map((seg) => encodeURIComponent(decodeURIComponent(seg)))
     .join("/");
   if (!p.startsWith("/")) p = `/${p}`;
-  const apiUrl = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/$/, "");
+  const apiUrl = API_BASE;
   return `${apiUrl}${p}`;
 };
 

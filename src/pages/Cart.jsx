@@ -4,6 +4,7 @@ import { useState } from "react";
 import CheckoutButton from "../components/CheckoutButton";
 import { getImageUrl } from "../utils/image";
 import { FREE_SHIPPING_THRESHOLD, getCartShipping, getCartSubtotal } from "../utils/shipping";
+import { isOutOfStock } from "../utils/stock";
 
 // Real pincode lookup (India Post, free, no key): type 6 digits →
 // pick your post office from the menu, see district + state + ETA.
@@ -120,9 +121,10 @@ const Cart = () => {
                 <div className="qty-step">
                   <button onClick={() => updateQty(item._id, item.size, -1)} aria-label="Decrease quantity">−</button>
                   <b>{item.qty || 1}</b>
-                  <button onClick={() => updateQty(item._id, item.size, 1)} aria-label="Increase quantity">+</button>
+                  <button onClick={() => updateQty(item._id, item.size, 1)} disabled={isOutOfStock(item)} aria-label="Increase quantity">+</button>
                 </div>
                 <b className="cart-line-total">₹{item.price * (item.qty || 1)}</b>
+                {isOutOfStock(item) && <p className="cart-oos">Out of stock now — remove it to checkout</p>}
               </div>
               <button onClick={() => removeFromCart(item._id, item.size)} className="cart-remove">Remove</button>
             </div>

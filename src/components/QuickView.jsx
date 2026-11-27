@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import { useWishlist } from "../context/WishlistContext";
 import { getImageUrl } from "../utils/image";
+import { isOutOfStock } from "../utils/stock";
 
 const SIZES = ["S", "M", "L", "XL", "XXL"];
 
@@ -42,6 +43,7 @@ const QuickView = ({ product, onClose }) => {
   if (!product) return null;
   const wished = isWished(product._id);
   const images = product.images?.length ? product.images : ["/img1.jpeg"];
+  const sold = isOutOfStock(product);
 
   return (
     <div className="qv-backdrop" onClick={onClose}>
@@ -99,7 +101,7 @@ const QuickView = ({ product, onClose }) => {
             </>
           ) : (
           <>
-          <p className="qv-price">₹{product.price}</p>
+          <p className="qv-price">₹{product.price}{sold && <span className="pd-oos-chip">Out of stock</span>}</p>
           <p className="qv-desc">{product.description}</p>
           <div className="qv-sizes" role="group" aria-label="Select size">
             {SIZES.map((s) => (
@@ -107,8 +109,8 @@ const QuickView = ({ product, onClose }) => {
             ))}
           </div>
           <div className="qv-actions">
-            <button className="qv-primary" onClick={() => { addToCart({ ...product, size, qty: 1 }); onClose?.(); navigate("/cart"); }}>
-              Add to bag →
+            <button className="qv-primary" disabled={sold} onClick={() => { if (sold) return; addToCart({ ...product, size, qty: 1 }); onClose?.(); navigate("/cart"); }}>
+              {sold ? "Out of stock" : "Add to bag →"}
             </button>
             <button className={`qv-save ${wished ? "saved" : ""}`} onClick={() => toggleWishlist(product)}>
               {wished ? "♥ Saved" : "♡ Save"}
