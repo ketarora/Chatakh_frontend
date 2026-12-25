@@ -356,42 +356,6 @@ const ShopByCat = () => {
   );
 };
 
-/* ---------------- EXPLORE THE HOUSE: four collections, jharokha arches ---------------- */
-const HOUSE = [
-  { name: "The Threads of Aura", tag: "Collection", img: "/house-threads.jpg", fallback: "/threads of aura.png", to: "/collections/threads-of-aura" },
-  { name: "The Colors of Aura", tag: "Collection", img: "/house-colors.png", fallback: "/colors of aura.png", to: "/collections/colors-of-aura" },
-  { name: "Accessories", tag: "Accessories", img: "/house-acc.jpg", fallback: "/cat-acc.jpg", to: "/collections/accessories" },
-  { name: "Bandhej - The Sheer Edit", tag: "New Launch 🎉", img: "/house-bandhej.jpg", fallback: "/img3.jpeg", to: "/collections/bandhani" },
-];
-
-const ExploreHouse = () => {
-  const [ref, visible] = useReveal();
-  return (
-    <section ref={ref} className={`section house reveal ${visible ? "revealed" : ""}`}>
-      <div className="sec-head">
-        <p className="eyebrow">✦ teeno apni jagah</p>
-        <h2>Explore the <em>House</em></h2>
-      </div>
-      <div className="arch-row">
-        {HOUSE.map((c, i) => (
-          <Link key={c.name} to={c.to} className={`arch arch-${i}`}>
-            <span className="arch-frame">
-              <img src={c.img} alt={c.name} loading="lazy" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = c.fallback || "/img2.jpeg"; }} />
-              <span className="arch-scrim" />
-              <span className="coll-badge">{c.tag}</span>
-            </span>
-            <span className="arch-cap">
-              <small>0{i + 1}</small>
-              <b>{c.name}</b>
-              <em>Explore →</em>
-            </span>
-          </Link>
-        ))}
-      </div>
-    </section>
-  );
-};
-
 /* ---------------- FEATURED with no catalogue: real edits, never fake products ---------------- */
 const COLLECTION_CARDS = [
   { name: "The Threads of Aura", tag: "Collection", note: "Everyday luxe, woven by hand", img: "/house-threads.jpg", pos: "50% 20%", to: "/collections/threads-of-aura" },
@@ -486,13 +450,10 @@ const Home = () => {
       <Insta />
       <ShopByCat />
 
-      {/* Explore the house: all three, equal cards */}
-      <ExploreHouse />
-
-      <section className="section promise">
+<section className="section promise">
         <div className="promise-band">
           <p className="eyebrow light">✦ the fine print, but fun</p>
-          <h2>Good fabric. Fast ship.<br /><em>No drama.</em></h2>
+          <h2>Good fabric. Honest fit.<br /><em>No drama.</em></h2>
           <div className="promise-row">
             <div className="promise-item">
               <span className="p-num">01</span>
@@ -501,13 +462,13 @@ const Home = () => {
             </div>
             <div className="promise-item">
               <span className="p-num">02</span>
-              <h3>Ships in 24–48 hrs</h3>
-              <p>Dispatched fast, tracked door-to-door across India. No "where is my order??" anxiety at 2am.</p>
+              <h3>Ships in 3–4 days</h3>
+              <p>Every piece is packed by hand and tracked door-to-door across India. No "where is my order??" anxiety at 2am.</p>
             </div>
             <div className="promise-item">
               <span className="p-num">03</span>
               <h3>Exchanges, minus tears</h3>
-              <p>Wrong size? Real humans, easy swaps, secure payments. Write to us — we actually reply.</p>
+              <p>Wrong size? Real humans, easy swaps, secure payments. Want a fit made to your comfort? Tell us — we actually reply.</p>
             </div>
           </div>
           <span className="promise-sticker">♥ packed with pyaar</span>

@@ -308,13 +308,7 @@ const [method, setMethod] = useState("online"); // "online" | "cod"
         <button type="button" className={`pm-chip ${method === "online" ? "on" : ""}`} onClick={() => setMethod("online")}>
           💳 Pay Online
         </button>
-        <button type="button" className={`pm-chip ${method === "cod" ? "on" : ""}`} onClick={() => setMethod("cod")}>
-          💵 Cash on Delivery
-        </button>
       </div>
-      {method === "cod" && (
-        <p className="cod-note">Pay in cash when your order reaches you. No advance needed.</p>
-      )}
 
       <button 
         onClick={method === "cod" ? placeCodOrder : payNow}
