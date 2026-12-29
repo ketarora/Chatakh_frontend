@@ -27,10 +27,13 @@ const AdminDashboard = () => {
   const [editing, setEditing] = useState(null);
 
   const [coupons, setCoupons] = useState([]);
+  const [couponMode, setCouponMode] = useState("shared");
   const [couponCount, setCouponCount] = useState(5);
   const [couponDiscount, setCouponDiscount] = useState(10);
+  const [couponLabel, setCouponLabel] = useState("");
   const [newCodes, setNewCodes] = useState([]);
   const [couponBusy, setCouponBusy] = useState(false);
+  const [copiedCode, setCopiedCode] = useState("");
 
   const [form, setForm] = useState({
     name: "",
@@ -377,16 +380,48 @@ const AdminDashboard = () => {
     try {
       setCouponBusy(true);
       const { data } = await api.post("/api/coupons", {
-        count: Number(couponCount) || 1,
+        mode: couponMode,
+        count: couponMode === "shared" ? 1 : Number(couponCount) || 1,
         discountPercent: Number(couponDiscount) || 10,
+        label: couponLabel.trim(),
       });
-      setNewCodes(data.map((c) => c.code));
+      setNewCodes(data.map((c) => ({ code: c.code, discountPercent: c.discountPercent })));
+      setCouponLabel("");
       await fetchAdminData();
     } catch (err) {
       alert("Could not create codes: " + (err.response?.data?.message || err.message));
     } finally {
       setCouponBusy(false);
     }
+  };
+
+  const copyText = async (text) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedCode(text);
+      setTimeout(() => setCopiedCode(""), 1800);
+    } catch {
+      window.prompt("Copy this code:", text);
+    }
+  };
+
+  const couponStatus = (c) => {
+    if (c.expiresAt && new Date(c.expiresAt).getTime() <= Date.now()) {
+      return { text: "Expired", cls: "bg-gray-100 text-gray-500 border-gray-200" };
+    }
+    if (c.mode === "shared") {
+      const n = (c.uses || []).length;
+      return n > 0
+        ? { text: `Used by ${n}`, cls: "bg-amber-50 text-amber-700 border-amber-200" }
+        : { text: "Unused", cls: "bg-green-50 text-green-700 border-green-200" };
+    }
+    if (c.usedBy) {
+      return { text: "Used", cls: "bg-red-50 text-red-600 border-red-200" };
+    }
+    return {
+      text: c.source === "welcome" ? "Personal · Unused" : "Unused",
+      cls: "bg-green-50 text-green-700 border-green-200",
+    };
   };
 
   const deleteCoupon = async (id) => {
@@ -790,40 +825,91 @@ const AdminDashboard = () => {
         {/* COUPONS */}
         <section className="bg-white rounded-2xl shadow-lg p-8 mb-12">
           <h3 className="text-2xl font-bold text-slate-900 mb-2">Coupon Codes</h3>
-          <p className="text-sm text-gray-600 mb-6">Each code works only once. Send it to a customer on WhatsApp — after they use it, the code stops working.</p>
+          <p className="text-sm text-gray-600 mb-6">Shared code: one code for friends and family, each account can use it once. One-time code: works for one order only.</p>
 
-          <div className="flex flex-col sm:flex-row gap-3 mb-6">
+          <div className="flex flex-col sm:flex-row gap-3 mb-4">
+            <button
+              type="button"
+              onClick={() => setCouponMode("shared")}
+              className={`px-5 py-3 rounded-xl font-semibold border-2 ${couponMode === "shared" ? "border-[#00aeb2] bg-[#e6fafa] text-[#007d80]" : "border-gray-200 text-gray-600"}`}
+            >
+              Shared · one use per account
+            </button>
+            <button
+              type="button"
+              onClick={() => setCouponMode("single")}
+              className={`px-5 py-3 rounded-xl font-semibold border-2 ${couponMode === "single" ? "border-[#00aeb2] bg-[#e6fafa] text-[#007d80]" : "border-gray-200 text-gray-600"}`}
+            >
+              One-time · one order only
+            </button>
+          </div>
+
+          <div className="flex flex-col sm:flex-row flex-wrap gap-3 mb-6">
+            <div className="flex items-center gap-2">
+              {[5, 10, 15, 20].map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => setCouponDiscount(p)}
+                  className={`px-3 py-2 rounded-xl font-bold border-2 ${Number(couponDiscount) === p ? "border-[#00aeb2] bg-[#e6fafa] text-[#007d80]" : "border-gray-200 text-gray-600"}`}
+                >
+                  {p}%
+                </button>
+              ))}
+              <input
+                type="number"
+                min="1"
+                max="90"
+                value={couponDiscount}
+                onChange={(e) => setCouponDiscount(e.target.value)}
+                className="border-2 border-gray-200 rounded-xl px-3 py-3 text-slate-900 font-medium w-20"
+                aria-label="Discount percent"
+              />
+            </div>
             <input
-              type="number"
-              min="1"
-              max="50"
-              value={couponCount}
-              onChange={(e) => setCouponCount(e.target.value)}
-              className="border-2 border-gray-200 rounded-xl px-4 py-3 text-slate-900 font-medium w-full sm:w-32"
-              aria-label="How many codes"
+              type="text"
+              placeholder="Note — kiske liye? e.g. Friends &amp; family"
+              value={couponLabel}
+              onChange={(e) => setCouponLabel(e.target.value)}
+              maxLength={80}
+              className="border-2 border-gray-200 rounded-xl px-4 py-3 text-slate-900 font-medium flex-1 min-w-[200px]"
+              aria-label="Note for this code"
             />
-            <input
-              type="number"
-              min="1"
-              max="100"
-              value={couponDiscount}
-              onChange={(e) => setCouponDiscount(e.target.value)}
-              className="border-2 border-gray-200 rounded-xl px-4 py-3 text-slate-900 font-medium w-full sm:w-32"
-              aria-label="Discount percent"
-            />
+            {couponMode === "single" && (
+              <input
+                type="number"
+                min="1"
+                max="50"
+                value={couponCount}
+                onChange={(e) => setCouponCount(e.target.value)}
+                className="border-2 border-gray-200 rounded-xl px-4 py-3 text-slate-900 font-medium w-full sm:w-28"
+                aria-label="How many codes"
+              />
+            )}
             <button
               onClick={generateCoupons}
               disabled={couponBusy}
               className="bg-[#00aeb2] text-white px-8 py-3 rounded-xl font-semibold disabled:opacity-60"
             >
-              {couponBusy ? "Creating…" : "Create Codes"}
+              {couponBusy ? "Creating…" : couponMode === "shared" ? "Create Shared Code" : "Create Codes"}
             </button>
           </div>
 
           {newCodes.length > 0 && (
             <div className="bg-green-50 border border-green-200 rounded-xl p-4 mb-6">
-              <p className="text-sm font-semibold text-green-800 mb-2">New codes — copy and send:</p>
-              <p className="font-mono text-sm text-slate-900 break-all">{newCodes.join(", ")}</p>
+              <p className="text-sm font-semibold text-green-800 mb-2">New code — tap to copy and send:</p>
+              <div className="flex flex-wrap gap-2">
+                {newCodes.map((c) => (
+                  <button
+                    key={c.code}
+                    type="button"
+                    onClick={() => copyText(c.code)}
+                    className="font-mono text-sm font-semibold text-slate-900 bg-white border border-green-300 rounded-lg px-3 py-2"
+                  >
+                    {c.code} · {c.discountPercent}% {copiedCode === c.code ? "✓ copied" : "· copy"}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
 
@@ -831,21 +917,42 @@ const AdminDashboard = () => {
             <p className="text-gray-500">No codes yet.</p>
           ) : (
             <div className="space-y-2">
-              {coupons.map((c) => (
-                <div key={c._id} className="flex items-center justify-between gap-3 bg-gray-50 rounded-xl px-4 py-3">
-                  <span className="font-mono font-semibold text-slate-900">{c.code}</span>
-                  <span className="text-sm text-gray-600">{c.discountPercent}% off</span>
-                  <span className={`text-xs px-2 py-1 rounded-md font-semibold border ${c.usedBy ? "bg-red-50 text-red-600 border-red-200" : "bg-green-50 text-green-700 border-green-200"}`}>
-                    {c.usedBy ? "Used" : "Unused"}
-                  </span>
-                  <button
-                    onClick={() => deleteCoupon(c._id)}
-                    className="text-xs px-3 py-1 border border-red-300 text-red-500 rounded-lg font-semibold"
-                  >
-                    Delete
-                  </button>
-                </div>
-              ))}
+              {coupons.map((c) => {
+                const st = couponStatus(c);
+                return (
+                  <div key={c._id} className="flex items-center justify-between gap-3 bg-gray-50 rounded-xl px-4 py-3 flex-wrap">
+                    <div className="min-w-0">
+                      <p className="font-mono font-semibold text-slate-900">{c.code}</p>
+                      <p className="text-xs text-gray-500">
+                        {c.discountPercent}% off
+                        {c.mode === "shared"
+                          ? " · Shared (one use per account)"
+                          : c.source === "welcome"
+                            ? " · Personal next-order code"
+                            : " · One-time code"}
+                        {c.label ? ` · ${c.label}` : ""}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className={`text-xs px-2 py-1 rounded-md font-semibold border ${st.cls}`}>
+                        {st.text}
+                      </span>
+                      <button
+                        onClick={() => copyText(c.code)}
+                        className="text-xs px-3 py-1 border border-gray-300 text-slate-700 rounded-lg font-semibold"
+                      >
+                        {copiedCode === c.code ? "Copied" : "Copy"}
+                      </button>
+                      <button
+                        onClick={() => deleteCoupon(c._id)}
+                        className="text-xs px-3 py-1 border border-red-300 text-red-500 rounded-lg font-semibold"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </section>

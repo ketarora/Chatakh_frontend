@@ -158,6 +158,11 @@ const [error, setError] = useState(null);
             console.log("✅ Verification response:", verify.data);
 
             if (verify.data.success) {
+              if (verify.data.welcomeCoupon?.code) {
+                try {
+                  sessionStorage.setItem("chataakh_welcome_coupon", JSON.stringify(verify.data.welcomeCoupon));
+                } catch { /* private mode — My Orders still lists it */ }
+              }
               clearCart();
               window.location.href = "/my-orders"; // Better UX redirect
             } else {

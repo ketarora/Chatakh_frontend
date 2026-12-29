@@ -24,6 +24,9 @@ const statusCls = (s) =>
 const MyOrders = () => {
   const { getToken, user, isLoaded, isSignedIn, clerkLive } = useSafeClerk();
   const [orders, setOrders] = useState([]);
+  const [coupons, setCoupons] = useState([]);
+  const [freshCoupon, setFreshCoupon] = useState(false);
+  const [copiedCode, setCopiedCode] = useState("");
   const [loading, setLoading] = useState(true);
   const [showReturnModal, setShowReturnModal] = useState(false);
   const [selectedOrderId, setSelectedOrderId] = useState(null);
@@ -38,6 +41,28 @@ const MyOrders = () => {
       setOrders(res.data);
     } catch (err) {
       console.error("Error fetching orders:", err.response?.data || err.message);
+    }
+  };
+
+  const fetchCoupons = async () => {
+    try {
+      const token = await getToken();
+      const res = await api.get("/api/coupons/mine", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      setCoupons(res.data || []);
+    } catch (err) {
+      console.error("Error fetching coupons:", err.response?.data || err.message);
+    }
+  };
+
+  const copyCode = async (text) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedCode(text);
+      setTimeout(() => setCopiedCode(""), 1800);
+    } catch {
+      window.prompt("Copy this code:", text);
     }
   };
 
@@ -83,9 +108,18 @@ const MyOrders = () => {
   };
 
   useEffect(() => {
+    try {
+      if (sessionStorage.getItem("chataakh_welcome_coupon")) {
+        sessionStorage.removeItem("chataakh_welcome_coupon");
+        setFreshCoupon(true);
+      }
+    } catch { /* no session storage */ }
+  }, []);
+
+  useEffect(() => {
     if (!isSignedIn) { setLoading(false); return; }
     const initialFetch = async () => {
-      await fetchOrders();
+      await Promise.all([fetchOrders(), fetchCoupons()]);
       setLoading(false);
     };
     initialFetch();
@@ -133,6 +167,34 @@ const MyOrders = () => {
       </div>
 
       <div className="orders-wrap">
+        {coupons.length > 0 && (
+          <div className="coupon-card">
+            <div>
+              <p className="order-label">{freshCoupon ? "🎉 First order done" : "Your reward"}</p>
+              <p className="coupon-card-title">
+                {freshCoupon
+                  ? `Here is ${coupons[0].discountPercent}% off your next order`
+                  : `Your ${coupons[0].discountPercent}% off code`}
+              </p>
+              <p className="coupon-card-note">Add it in your bag at checkout. One use only.</p>
+            </div>
+            {coupons.map((c) => (
+              <div key={c.code} className="coupon-card-code">
+                <span>{c.code}</span>
+                <button type="button" onClick={() => copyCode(c.code)}>
+                  {copiedCode === c.code ? "Copied ✓" : "Copy"}
+                </button>
+                <small>
+                  {c.discountPercent}% off
+                  {c.expiresAt
+                    ? ` · valid till ${new Date(c.expiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}`
+                    : ""}
+                </small>
+              </div>
+            ))}
+          </div>
+        )}
+
         {orders.length === 0 ? (
           <div className="empty-box">
             <p className="empty-face">(◕‿◕)</p>
