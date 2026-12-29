@@ -91,7 +91,7 @@ const About = () => {
         </div>
         <div className="policy-card">
           <h3>🔒 Payments</h3>
-          <p>UPI, cards & netbanking via Razorpay's secure checkout — or Cash on Delivery, pay at your doorstep. We never see or store your card details. Ever.</p>
+          <p>UPI, cards & netbanking via Razorpay's secure checkout. We never see or store your card details. Ever.</p>
         </div>
       </div>
     </section>

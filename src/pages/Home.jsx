@@ -14,14 +14,14 @@ import { GridSkeleton } from "../components/Loader";
 // one. Every source here is a different shape, and a plain "top center" crop
 // threw away 20-35% of the frame — that's what was cutting heads off:
 //   hero-twirl      692x803  (0.86) head at ~20%  → keep a little headroom
-//   house-bandhej  1189x1280 (0.93) head at ~29%  → sit just under the top
+//   house-bandhej  1200x1600 (0.75) head at ~38%  → sit just under the top
 //   house-threads   895x1280 (0.70) head at ~26%  → tall photo, bias downwards
 //   house-colors   1080x1064 (1.02) ~square      → centre
 //   cat-couple      853x1280 (0.67) heads at ~12% → barely crop the top
 //   house-acc      1280x960  (1.33) landscape    → centre
 const HERO_SLIDES = [
+  { img: "/house-bandhej.jpg", fallback: "/img3.jpeg", pos: "50% 30%", tag: "New launch 🎉", title: "Bandhej — The Sheer Edit", sub: "Hand-tied dots, sheer drapes", to: "/collections/bandhani" },
   { img: "/hero-twirl.jpg", fallback: "/demo-1.jpg", pos: "50% 22%", tag: "New drop", title: "Twirl-tested lehengas", sub: "Festive fits that move with you", to: "/collections" },
-  { img: "/house-bandhej.jpg", fallback: "/img3.jpeg", pos: "50% 18%", tag: "New launch 🎉", title: "Bandhej — The Sheer Edit", sub: "Hand-tied dots, sheer drapes", to: "/collections/bandhani" },
   { img: "/house-threads.jpg", fallback: "/threads of aura.png", pos: "50% 25%", tag: "Collection", title: "The Threads of Aura", sub: "Everyday luxe, woven by hand", to: "/collections/threads-of-aura" },
   { img: "/house-colors.png", fallback: "/colors of aura.png", pos: "50% 50%", tag: "Collection", title: "The Colors of Aura", sub: "Nine festive moods, endless colour", to: "/collections/colors-of-aura" },
   { img: "/cat-couple.jpg", fallback: "/demo-2.jpg", pos: "50% 8%", tag: "Couple", title: "Matchy, but make it fashion", sub: "His & her festive sets", to: "/collections?category=couple" },
@@ -358,9 +358,9 @@ const ShopByCat = () => {
 
 /* ---------------- FEATURED with no catalogue: real edits, never fake products ---------------- */
 const COLLECTION_CARDS = [
+  { name: "Bandhej — The Sheer Edit", tag: "New launch", note: "Hand-tied dots, sheer drapes", img: "/house-bandhej.jpg", pos: "50% 28%", to: "/collections/bandhani" },
   { name: "The Threads of Aura", tag: "Collection", note: "Everyday luxe, woven by hand", img: "/house-threads.jpg", pos: "50% 20%", to: "/collections/threads-of-aura" },
   { name: "The Colors of Aura", tag: "Collection", note: "Nine festive moods, endless colour", img: "/house-colors.png", pos: "50% 50%", to: "/collections/colors-of-aura" },
-  { name: "Bandhej — The Sheer Edit", tag: "New launch", note: "Hand-tied dots, sheer drapes", img: "/house-bandhej.jpg", pos: "50% 16%", to: "/collections/bandhani" },
   { name: "Accessories", tag: "Accessories", note: "Jhumkas, juttis & side-ups", img: "/house-acc.jpg", pos: "50% 50%", to: "/collections/accessories" },
 ];
 

@@ -26,6 +26,12 @@ const AdminDashboard = () => {
   const [products, setProducts] = useState([]);
   const [editing, setEditing] = useState(null);
 
+  const [coupons, setCoupons] = useState([]);
+  const [couponCount, setCouponCount] = useState(5);
+  const [couponDiscount, setCouponDiscount] = useState(10);
+  const [newCodes, setNewCodes] = useState([]);
+  const [couponBusy, setCouponBusy] = useState(false);
+
   const [form, setForm] = useState({
     name: "",
     description: "",
@@ -89,25 +95,28 @@ const AdminDashboard = () => {
       console.log("🔄 Fetching admin data...");
       
       // Use the interceptor if ready, otherwise use makeAuthenticatedRequest
-      let productsRes, ordersRes;
+      let productsRes, ordersRes, couponsRes;
       
       if (interceptorReady) {
         // Interceptor ready - use normal api calls
-        [productsRes, ordersRes] = await Promise.all([
+        [productsRes, ordersRes, couponsRes] = await Promise.all([
           api.get("/api/products"),
           api.get("/api/orders"),
+          api.get("/api/coupons"),
         ]);
       } else {
         // Interceptor not ready yet - use authenticated request manually
         console.warn("⚠️ Interceptor not ready, using direct token injection");
-        [productsRes, ordersRes] = await Promise.all([
+        [productsRes, ordersRes, couponsRes] = await Promise.all([
           makeAuthenticatedRequest("get", "/api/products", null, getToken),
           makeAuthenticatedRequest("get", "/api/orders", null, getToken),
+          makeAuthenticatedRequest("get", "/api/coupons", null, getToken),
         ]);
       }
 
       setProducts(productsRes.data);
       setOrders(ordersRes.data);
+      setCoupons(couponsRes.data || []);
       setLoadError(null);
       console.log("✅ Admin data loaded successfully");
     } catch (err) {
@@ -360,6 +369,33 @@ const AdminDashboard = () => {
     } catch (err) {
       console.error("DELETE ORDER ERROR:", err);
       alert(err.response?.data?.message || "Order deletion failed");
+    }
+  };
+
+  /* ---------------- COUPONS ---------------- */
+  const generateCoupons = async () => {
+    try {
+      setCouponBusy(true);
+      const { data } = await api.post("/api/coupons", {
+        count: Number(couponCount) || 1,
+        discountPercent: Number(couponDiscount) || 10,
+      });
+      setNewCodes(data.map((c) => c.code));
+      await fetchAdminData();
+    } catch (err) {
+      alert("Could not create codes: " + (err.response?.data?.message || err.message));
+    } finally {
+      setCouponBusy(false);
+    }
+  };
+
+  const deleteCoupon = async (id) => {
+    if (!window.confirm("Delete this code?")) return;
+    try {
+      await api.delete(`/api/coupons/${id}`);
+      await fetchAdminData();
+    } catch (err) {
+      alert("Could not delete code: " + (err.response?.data?.message || err.message));
     }
   };
 
@@ -749,6 +785,69 @@ const AdminDashboard = () => {
               </div>
             )}
           </div>
+        </section>
+
+        {/* COUPONS */}
+        <section className="bg-white rounded-2xl shadow-lg p-8 mb-12">
+          <h3 className="text-2xl font-bold text-slate-900 mb-2">Coupon Codes</h3>
+          <p className="text-sm text-gray-600 mb-6">Each code works only once. Send it to a customer on WhatsApp — after they use it, the code stops working.</p>
+
+          <div className="flex flex-col sm:flex-row gap-3 mb-6">
+            <input
+              type="number"
+              min="1"
+              max="50"
+              value={couponCount}
+              onChange={(e) => setCouponCount(e.target.value)}
+              className="border-2 border-gray-200 rounded-xl px-4 py-3 text-slate-900 font-medium w-full sm:w-32"
+              aria-label="How many codes"
+            />
+            <input
+              type="number"
+              min="1"
+              max="100"
+              value={couponDiscount}
+              onChange={(e) => setCouponDiscount(e.target.value)}
+              className="border-2 border-gray-200 rounded-xl px-4 py-3 text-slate-900 font-medium w-full sm:w-32"
+              aria-label="Discount percent"
+            />
+            <button
+              onClick={generateCoupons}
+              disabled={couponBusy}
+              className="bg-[#00aeb2] text-white px-8 py-3 rounded-xl font-semibold disabled:opacity-60"
+            >
+              {couponBusy ? "Creating…" : "Create Codes"}
+            </button>
+          </div>
+
+          {newCodes.length > 0 && (
+            <div className="bg-green-50 border border-green-200 rounded-xl p-4 mb-6">
+              <p className="text-sm font-semibold text-green-800 mb-2">New codes — copy and send:</p>
+              <p className="font-mono text-sm text-slate-900 break-all">{newCodes.join(", ")}</p>
+            </div>
+          )}
+
+          {coupons.length === 0 ? (
+            <p className="text-gray-500">No codes yet.</p>
+          ) : (
+            <div className="space-y-2">
+              {coupons.map((c) => (
+                <div key={c._id} className="flex items-center justify-between gap-3 bg-gray-50 rounded-xl px-4 py-3">
+                  <span className="font-mono font-semibold text-slate-900">{c.code}</span>
+                  <span className="text-sm text-gray-600">{c.discountPercent}% off</span>
+                  <span className={`text-xs px-2 py-1 rounded-md font-semibold border ${c.usedBy ? "bg-red-50 text-red-600 border-red-200" : "bg-green-50 text-green-700 border-green-200"}`}>
+                    {c.usedBy ? "Used" : "Unused"}
+                  </span>
+                  <button
+                    onClick={() => deleteCoupon(c._id)}
+                    className="text-xs px-3 py-1 border border-red-300 text-red-500 rounded-lg font-semibold"
+                  >
+                    Delete
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
 
         {/* ORDERS */}

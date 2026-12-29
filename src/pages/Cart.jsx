@@ -1,6 +1,7 @@
 import { useCart } from "../context/CartContext";
 import { Link } from "react-router-dom";
 import { useState } from "react";
+import api from "../api/axios";
 import CheckoutButton from "../components/CheckoutButton";
 import { getImageUrl } from "../utils/image";
 import { FREE_SHIPPING_THRESHOLD, getCartShipping, getCartSubtotal } from "../utils/shipping";
@@ -90,6 +91,42 @@ const Cart = () => {
   const subtotal = getCartSubtotal(cart);
   const shipping = getCartShipping(cart);
 
+  // One-time activity codes: checked on the server, discounted on the total.
+  const [couponInput, setCouponInput] = useState("");
+  const [coupon, setCoupon] = useState(null);
+  const [couponMsg, setCouponMsg] = useState(null);
+  const [couponBusy, setCouponBusy] = useState(false);
+  const discount = coupon ? Math.round((subtotal * coupon.discountPercent) / 100) : 0;
+  const payable = Math.max(0, subtotal + shipping - discount);
+
+  const applyCoupon = async (e) => {
+    e?.preventDefault();
+    const code = couponInput.trim().toUpperCase();
+    if (!code) {
+      setCouponMsg({ ok: false, text: "Enter your code first." });
+      return;
+    }
+    setCouponBusy(true);
+    setCouponMsg(null);
+    try {
+      const { data } = await api.post("/api/coupons/validate", { code, subtotal });
+      setCoupon({ code: data.code, discountPercent: data.discountPercent });
+      setCouponInput(data.code);
+      setCouponMsg({ ok: true, text: `${data.discountPercent}% off applied — you save ₹${data.discount}.` });
+    } catch (err) {
+      setCoupon(null);
+      setCouponMsg({ ok: false, text: err.response?.data?.message || "Could not check this code. Try again." });
+    } finally {
+      setCouponBusy(false);
+    }
+  };
+
+  const removeCoupon = () => {
+    setCoupon(null);
+    setCouponInput("");
+    setCouponMsg(null);
+  };
+
   if (!cart.length) {
     return (
       <div className="cart-page">
@@ -134,7 +171,29 @@ const Cart = () => {
           <h3>Order Summary</h3>
           <div className="sum-row"><span>Subtotal</span><span>₹{subtotal}</span></div>
           <div className="sum-row"><span>Shipping</span><span>{shipping > 0 ? `₹${shipping}` : "Free ✦"}</span></div>
-          <div className="sum-total"><span>Total</span><span>₹{subtotal + shipping}</span></div>
+          {coupon && (
+            <div className="sum-row sum-off"><span>Discount ({coupon.discountPercent}% off)</span><span>−₹{discount}</span></div>
+          )}
+          <div className="sum-total"><span>Total</span><span>₹{payable}</span></div>
+          <form className="coupon-box" onSubmit={applyCoupon}>
+            {coupon ? (
+              <p className="coupon-on">
+                🎟 <b>{coupon.code}</b> applied
+                <button type="button" onClick={removeCoupon}>Remove</button>
+              </p>
+            ) : (
+              <>
+                <input
+                  value={couponInput}
+                  onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                  placeholder="Have a code?"
+                  aria-label="Coupon code"
+                />
+                <button type="submit" disabled={couponBusy}>{couponBusy ? "…" : "Apply"}</button>
+              </>
+            )}
+          </form>
+          {couponMsg && <p className={`coupon-msg ${couponMsg.ok ? "ok" : "err"}`}>{couponMsg.text}</p>}
           <PincodeChecker />
           <div className="ship-progress">
             {subtotal >= FREE_SHIPPING_THRESHOLD ? (
@@ -144,7 +203,7 @@ const Cart = () => {
             )}
             <div className="ship-bar"><i style={{ width: `${Math.min(100, Math.round((subtotal / FREE_SHIPPING_THRESHOLD) * 100))}%` }} /></div>
           </div>
-          <CheckoutButton />
+          <CheckoutButton coupon={coupon} />
           <Link to="/collections" className="back-link">← Continue Shopping</Link>
         </aside>
       </div>

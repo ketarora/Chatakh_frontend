@@ -8,10 +8,10 @@ import { curate, storefrontList } from "../utils/catalog";
 import { GridSkeleton } from "../components/Loader";
 
 const MAIN = [
+  { value: "bandhani", name: "Bandhej - The Sheer Edit", img: "/house-bandhej.jpg", fallback: "/img3.jpeg", tag: "New Launch 🎉", pos: "50% 28%" },
   { value: "threads-of-aura", name: "The Threads of Aura", img: "/house-threads.jpg", fallback: "/threads of aura.png", tag: "Collection" },
   { value: "colors-of-aura", name: "The Colors of Aura", img: "/house-colors.png", fallback: "/colors of aura.png", tag: "Collection" },
   { value: "accessories", name: "Accessories", img: "/house-acc.jpg", fallback: "/cat-acc.jpg", tag: "Accessories" },
-  { value: "bandhani", name: "Bandhej - The Sheer Edit", img: "/house-bandhej.jpg", fallback: "/img3.jpeg", tag: "New Launch 🎉" },
 ];
 
 // Cards rendered per batch — the catalogue can grow without dumping it all at once.
@@ -114,7 +114,7 @@ const Collections = () => {
         <div className="coll-cards">
           {MAIN.map((c) => (
             <Link key={c.value} to={c.to || `/collections/${c.value}`} className="coll-card">
-              <img src={c.img} alt={c.name} onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = c.fallback || "/img2.jpeg"; }} />
+              <img src={c.img} alt={c.name} style={{ objectPosition: c.pos || "50% 50%" }} onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = c.fallback || "/img2.jpeg"; }} />
               <span className="coll-badge">{c.tag}</span>
               <div className="coll-card-cap"><b>{c.name}</b><span>Explore →</span></div>
             </Link>

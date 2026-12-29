@@ -14,13 +14,14 @@ const useSafeAuth = () => {
   }
 };
 
-const CheckoutButton = () => {
+const CheckoutButton = ({ coupon = null }) => {
   const { getToken } = useSafeAuth();
   const { cart, clearCart } = useCart();
   
   const subtotal = getCartSubtotal(cart);
   const shippingCost = getCartShipping(cart);
-  const total = subtotal + shippingCost;
+  const discount = coupon ? Math.round((subtotal * coupon.discountPercent) / 100) : 0;
+  const total = Math.max(1, subtotal + shippingCost - discount);
   // Bag lines carry a stock snapshot from when they were added, so re-check the
   // live catalogue once on open: a piece marked 0 in admin must block checkout
   // even if it was added before that. If the call fails, the snapshot still wins.
@@ -53,7 +54,6 @@ const [address, setAddress] = useState({
 });
 const [isLoading, setIsLoading] = useState(false);
 const [error, setError] = useState(null);
-const [method, setMethod] = useState("online"); // "online" | "cod"
 
   const validateAddress = () => {
     if (!address.fullName || !address.address || !address.city || !address.state || !address.pincode || !address.phone) {
@@ -81,44 +81,6 @@ const [method, setMethod] = useState("online"); // "online" | "cod"
     return sessionToken;
   };
 
-  const placeCodOrder = async () => {
-    if (!canOrder) {
-      setError("Some pieces in your bag are out of stock — remove them to place the order.");
-      return;
-    }
-    try {
-      setError(null);
-      if (!validateAddress()) return;
-      setIsLoading(true);
-      const sessionToken = await requireLogin();
-      if (!sessionToken) return;
-
-      await api.post("/api/orders", {
-        items: cart.map((item) => ({
-          productId: item._id,
-          name: item.name,
-          price: item.price,
-          quantity: item.qty || 1,
-          size: item.size,
-        })),
-        subtotal,
-        shippingCost,
-        totalAmount: total,
-        shippingAddress: address,
-        paymentInfo: { paymentMethod: "COD" },
-        paymentStatus: "Pending",
-        orderStatus: "Placed",
-      });
-
-      clearCart();
-      window.location.href = "/my-orders";
-    } catch (err) {
-      console.error("❌ COD order error:", err);
-      setError("Could not place order: " + (err.response?.data?.message || err.message));
-      setIsLoading(false);
-    }
-  };
-
   const payNow = async () => {
     if (!canOrder) {
       setError("Some pieces in your bag are out of stock — remove them to place the order.");
@@ -139,7 +101,10 @@ const [method, setMethod] = useState("online"); // "online" | "cod"
       if (!sessionToken) return;
 
       // Use interceptor - no need to pass token manually
-      const { data } = await api.post("/api/payment/create", { amount: total });
+      const { data } = await api.post(
+        "/api/payment/create",
+        coupon ? { subtotal, shippingCost, couponCode: coupon.code } : { amount: total }
+      );
 
       console.log("📦 Razorpay order created:", data);
 
@@ -186,7 +151,8 @@ const [method, setMethod] = useState("online"); // "online" | "cod"
               shippingCost: shippingCost,
               totalAmount: total,
               shippingAddress: address,
-              paymentMethod: response.method || "Unknown"
+              paymentMethod: response.method || "Unknown",
+              couponCode: coupon?.code
             });
 
             console.log("✅ Verification response:", verify.data);
@@ -304,14 +270,8 @@ const [method, setMethod] = useState("online"); // "online" | "cod"
         </div>
       )}
 
-      <div className="pay-methods">
-        <button type="button" className={`pm-chip ${method === "online" ? "on" : ""}`} onClick={() => setMethod("online")}>
-          💳 Pay Online
-        </button>
-      </div>
-
       <button 
-        onClick={method === "cod" ? placeCodOrder : payNow}
+        onClick={payNow}
         disabled={isLoading || !canOrder}
         className={`w-full ${isLoading ? 'bg-blue-400 cursor-not-allowed' : 'bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700'} text-white py-4 rounded-xl font-semibold shadow-lg shadow-blue-400/50 hover:shadow-xl transition-all duration-300 transform ${isLoading ? '' : 'hover:scale-105'}`}
       >
@@ -324,7 +284,7 @@ const [method, setMethod] = useState("online"); // "online" | "cod"
             Processing...
           </span>
         ) : (
-          method === "cod" ? `Place Order · COD ₹${total}` : `Pay ₹${total}`
+          `Pay ₹${total}`
         )}
       </button>
     </div>

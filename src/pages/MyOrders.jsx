@@ -176,12 +176,12 @@ const MyOrders = () => {
               {(order.subtotal || order.shippingCost) != null && (order.subtotal > 0 || order.shippingCost > 0) && (
                 <div className="order-sums">
                   {order.subtotal > 0 && <div className="sum-row"><span>Subtotal</span><span>₹{order.subtotal}</span></div>}
+                  {order.discount > 0 && (
+                    <div className="sum-row"><span>Discount{order.couponCode ? ` (${order.couponCode})` : ""}</span><span>−₹{order.discount}</span></div>
+                  )}
                   <div className="sum-row"><span>Shipping</span><span>{order.shippingCost > 0 ? `₹${order.shippingCost}` : "Free ✦"}</span></div>
                   {order.paymentInfo?.razorpay_payment_id && (
                     <p className="pay-id">UPI/Card · {order.paymentInfo.razorpay_payment_id} · {order.paymentInfo.paymentMethod || "Online"}</p>
-                  )}
-                  {order.paymentInfo?.paymentMethod === "COD" && (
-                    <p className="pay-id">💵 Cash on Delivery · pay at doorstep</p>
                   )}
                 </div>
               )}
