@@ -6,16 +6,6 @@ const VITE_API_URL = import.meta.env.VITE_API_URL || window.location.origin;
 
 const SIZES = ["S", "M", "L", "XL"];
 
-// Per-size stock from the form: blank or bad values become 0.
-const cleanStock = (raw) => {
-  const out = {};
-  SIZES.forEach((s) => {
-    const n = Number(raw?.[s]);
-    out[s] = Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
-  });
-  return out;
-};
-
 const useSafeAdminAuth = () => {
   try {
     // eslint-disable-next-line react-hooks/rules-of-hooks
@@ -51,7 +41,8 @@ const AdminDashboard = () => {
     name: "",
     description: "",
     price: "",
-    sizeStock: {},
+    stock: "",
+    izes: [...SIZES],
     shippingCharge: "",
     mainCollection: "",
     category: "",
@@ -251,13 +242,15 @@ const AdminDashboard = () => {
       return;
     }
 
+    if (!Array.isArray(form.sizes) || form.sizes.length === 0) {
+      alert("Please select at least one available size");
+      return;
+    }
+
     if (images.length === 0) {
       alert("Please upload at least one image");
       return;
     }
-
-    const sizeStock = cleanStock(form.sizeStock);
-    const totalStock = Object.values(sizeStock).reduce((a, b) => a + b, 0);
 
     try {
       const { data } = await api.post(
@@ -265,10 +258,9 @@ const AdminDashboard = () => {
         {
           ...form,
           price: Number(form.price),
-          stock: totalStock,
-          sizeStock,
+          stock: Number(form.stock),
           shippingCharge: Number(form.shippingCharge) || 0,
-          sizes: SIZES,
+          sizes: form.sizes,
           images: images,
         }
       );
@@ -279,7 +271,8 @@ const AdminDashboard = () => {
         name: "",
         description: "",
         price: "",
-        sizeStock: {},
+        stock: "",
+        izes: [...SIZES],
         shippingCharge: "",
         mainCollection: "",
         category: "",
@@ -300,7 +293,8 @@ const AdminDashboard = () => {
       name: p.name,
       description: p.description,
       price: p.price,
-      sizeStock: p.sizeStock ? SIZES.reduce((acc, s) => ({ ...acc, [s]: p.sizeStock[s] ?? "" }), {}) : {},
+      stock: p.stock,
+      sizes: p.sizes?.length ? p.sizes : [...SIZES],
       shippingCharge: p.shippingCharge || "",
       mainCollection: p.mainCollection || "",
       category: p.category,
@@ -316,8 +310,10 @@ const AdminDashboard = () => {
       return;
     }
 
-    const sizeStock = cleanStock(form.sizeStock);
-    const totalStock = Object.values(sizeStock).reduce((a, b) => a + b, 0);
+    if (!Array.isArray(form.sizes) || form.sizes.length === 0) {
+      alert("Please select at least one available size");
+      return;
+    }
 
     try {
       await api.put(
@@ -325,9 +321,8 @@ const AdminDashboard = () => {
         {
           ...form,
           price: Number(form.price),
-          stock: totalStock,
-          sizeStock,
-          sizes: SIZES,
+          stock: Number(form.stock),
+          sizes: form.sizes,
           shippingCharge: Number(form.shippingCharge) || 0,
           images: images,
         }
@@ -339,7 +334,8 @@ const AdminDashboard = () => {
         name: "",
         description: "",
         price: "",
-        sizeStock: {},
+        stock: "",
+        izes: [...SIZES],
         shippingCharge: "",
         mainCollection: "",
         category: "",
@@ -520,23 +516,30 @@ const AdminDashboard = () => {
               onChange={(e) => setForm({ ...form, price: e.target.value })}
             />
             <div className="border-2 border-gray-200 rounded-xl px-4 py-3 md:col-span-2">
-              <p className="text-sm font-semibold text-slate-900 mb-2">Stock per size (0 = out of stock)</p>
-              <div className="grid grid-cols-4 gap-2">
+              <p className="text-sm font-semibold text-slate-900 mb-2">Available sizes (untick sizes this piece does not come in)</p>
+              <div className="flex flex-wrap gap-4 mb-3">
                 {SIZES.map((s) => (
                   <label key={s} className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-                    <span className="w-7">{s}</span>
                     <input
-                      className="w-full border-2 border-gray-200 rounded-lg px-2 py-2 focus:outline-none focus:border-slate-900 text-slate-900"
-                      type="number"
-                      min="0"
-                      placeholder="0"
-                      value={form.sizeStock?.[s] ?? ""}
-                      onChange={(e) => setForm({ ...form, sizeStock: { ...(form.sizeStock || {}), [s]: e.target.value } })}
+                      type="checkbox"
+                      checked={(form.sizes || []).includes(s)}
+                      onChange={(e) => setForm({
+                        ...form,
+                        sizes: e.target.checked ? [...(form.sizes || []), s] : (form.sizes || []).filter((x) => x !== s),
+                      })}
                     />
+                    {s}
                   </label>
                 ))}
               </div>
-              <p className="text-xs text-gray-500 mt-2">Total: {SIZES.reduce((sum, s) => sum + (Number(form.sizeStock?.[s]) || 0), 0)} piece(s)</p>
+              <input
+                className="w-full border-2 border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:border-slate-900 transition-colors duration-300 text-slate-900 font-medium"
+                placeholder="Stock Quantity (pieces)"
+                type="number"
+                min="0"
+                value={form.stock}
+                onChange={(e) => setForm({ ...form, stock: e.target.value })}
+              />
             </div>
             <input
               className="border-2 border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:border-slate-900 transition-colors duration-300 text-slate-900 font-medium"
@@ -659,23 +662,30 @@ const AdminDashboard = () => {
                 onChange={(e) => setForm({ ...form, price: e.target.value })}
               />
               <div className="border-2 border-gray-200 rounded-xl px-4 py-3 md:col-span-2">
-                <p className="text-sm font-semibold text-slate-900 mb-2">Stock per size (0 = out of stock)</p>
-                <div className="grid grid-cols-4 gap-2">
+                <p className="text-sm font-semibold text-slate-900 mb-2">Available sizes (untick sizes this piece does not come in)</p>
+                <div className="flex flex-wrap gap-4 mb-3">
                   {SIZES.map((s) => (
                     <label key={s} className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-                      <span className="w-7">{s}</span>
                       <input
-                        className="w-full border-2 border-gray-200 rounded-lg px-2 py-2 focus:outline-none focus:border-slate-900 text-slate-900"
-                        type="number"
-                        min="0"
-                        placeholder="0"
-                        value={form.sizeStock?.[s] ?? ""}
-                        onChange={(e) => setForm({ ...form, sizeStock: { ...(form.sizeStock || {}), [s]: e.target.value } })}
+                        type="checkbox"
+                        checked={(form.sizes || []).includes(s)}
+                        onChange={(e) => setForm({
+                          ...form,
+                          sizes: e.target.checked ? [...(form.sizes || []), s] : (form.sizes || []).filter((x) => x !== s),
+                        })}
                       />
+                      {s}
                     </label>
                   ))}
                 </div>
-                <p className="text-xs text-gray-500 mt-2">Total: {SIZES.reduce((sum, s) => sum + (Number(form.sizeStock?.[s]) || 0), 0)} piece(s)</p>
+                <input
+                  className="w-full border-2 border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:border-slate-900 transition-colors duration-300 text-slate-900 font-medium"
+                  placeholder="Stock Quantity (pieces)"
+                  type="number"
+                  min="0"
+                  value={form.stock}
+                  onChange={(e) => setForm({ ...form, stock: e.target.value })}
+                />
               </div>
               <input
                 className="border-2 border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:border-slate-900 transition-colors duration-300 text-slate-900 font-medium"
@@ -784,7 +794,8 @@ const AdminDashboard = () => {
                     name: "",
                     description: "",
                     price: "",
-                    sizeStock: {},
+                    stock: "",
+                    izes: [...SIZES],
                     shippingCharge: "",
                     mainCollection: "",
                     category: "",
@@ -835,11 +846,9 @@ const AdminDashboard = () => {
                         <span className={`text-xs px-2 py-1 rounded-md font-semibold border ${p.stock == null ? "bg-gray-50 text-gray-600 border-gray-200" : Number(p.stock) > 0 ? "bg-green-50 text-green-700 border-green-200" : "bg-red-50 text-red-600 border-red-200"}`}>
                           {p.stock == null ? "Stock: —" : Number(p.stock) > 0 ? `Stock: ${p.stock}` : "Out of stock"}
                         </span>
-                        {p.sizeStock && (
-                          <span className="text-xs px-2 py-1 rounded-md font-semibold border bg-gray-50 text-gray-600 border-gray-200">
-                            {Object.entries(p.sizeStock).map(([s, n]) => `${s}: ${n}`).join(" · ")}
-                          </span>
-                        )}
+                        <span className="text-xs px-2 py-1 rounded-md font-semibold border bg-gray-50 text-gray-600 border-gray-200">
+                          Sizes: {p.sizes?.length ? p.sizes.join(", ") : "All"}
+                        </span>
                         {p.shippingCharge > 0 && (
                           <span className="bg-blue-50 text-blue-600 text-xs px-2 py-1 rounded-md font-semibold border border-blue-200">
                             + ₹{p.shippingCharge} Shipping

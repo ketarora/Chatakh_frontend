@@ -114,7 +114,6 @@ const QuickView = ({ product, onClose }) => {
                 <button
                   key={s}
                   className={`${size === s ? "on" : ""}${gone ? " sold" : ""}`}
-                  disabled={gone}
                   title={gone ? "Out of stock" : undefined}
                   onClick={() => setSize(s)}
                 >

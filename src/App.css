@@ -337,7 +337,8 @@ img { user-select: none; }
 .qv-sizes { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
 .qv-sizes button { min-width: 44px; height: 44px; padding: 0 12px; border-radius: 12px; border: 2px solid var(--line); background: #fff; font-weight: 800; font-size: 13px; cursor: pointer; transition: .2s; }
 .qv-sizes button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
-.qv-sizes button:disabled { opacity: .4; cursor: not-allowed; text-decoration: line-through; background: #FFF3E6; }
+.qv-sizes button.sold { opacity: .45; text-decoration: line-through; background: #FFF3E6; color: var(--muted); border-style: dashed; }
+.qv-sizes button.sold.on { background: var(--muted); color: #fff; border-color: var(--muted); border-style: solid; opacity: .8; }
 .qv-info { padding: 34px 30px; }
 .qv-cat { display: inline-block; background: var(--teal); color: #fff; font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; padding: 7px 14px; border-radius: 999px; }
 .qv-info h2 { font-size: 32px; margin: 12px 0 4px; }
@@ -485,7 +486,8 @@ img { user-select: none; }
 .pd-sizes { display: flex; gap: 10px; }
 .pd-sizes button { width: 52px; height: 52px; border-radius: 16px; border: 2px solid var(--line); background: #fff; font-weight: 800; cursor: pointer; transition: .25s; }
 .pd-sizes button.on { background: var(--ink); color: #fff; border-color: var(--ink); transform: scale(1.06); }
-.pd-sizes button:disabled, .pd-sizes button.sold { opacity: .45; cursor: not-allowed; background: #FFF3E6; color: var(--muted); border-style: dashed; transform: none; }
+.pd-sizes button.sold { opacity: .5; background: #FFF3E6; color: var(--muted); border-style: dashed; }
+.pd-sizes button.sold.on { background: var(--muted); color: #fff; border-color: var(--muted); border-style: solid; opacity: .85; }
 .pd-qty { display: flex; align-items: center; gap: 16px; }
 .pd-qty button { width: 46px; height: 46px; border-radius: 14px; border: 2px solid var(--line); background: #fff; font-size: 20px; font-weight: 800; cursor: pointer; }
 .pd-qty b { font-size: 22px; }
