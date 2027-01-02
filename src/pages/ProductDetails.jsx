@@ -7,9 +7,7 @@ import { getImageUrl } from "../utils/image";
 import { PageLoader } from "../components/Loader";
 import ProductCard from "../components/ProductCard";
 import { DEFAULT_SHIPPING_CHARGE, FREE_SHIPPING_THRESHOLD } from "../utils/shipping";
-import { isOutOfStock, maxBuyable } from "../utils/stock";
-
-const SIZES = ["S", "M", "L", "XL", "XXL"];
+import { isOutOfStock, isSizeOutOfStock, maxBuyable, sizesOf, firstAvailableSize } from "../utils/stock";
 
 // Smart relatedness: collection > category > subtype > price band > shared words.
 const scoreRelated = (p, base) => {
@@ -39,7 +37,7 @@ const ProductDetails = () => {
   const { toggleWishlist, isWished } = useWishlist();
 
   const [product, setProduct] = useState(null);
-  const [size, setSize] = useState("M");
+  const [size, setSize] = useState("");
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
   const [imgIdx, setImgIdx] = useState(0);
@@ -56,12 +54,14 @@ const ProductDetails = () => {
     setProduct(null);
     setImgIdx(0);
     setQty(1);
+    setSize("");
     setRelated([]);
     api.get(`/api/products/${id}`)
       .then((res) => {
         if (!alive) return;
         const prod = res.data;
         setProduct(prod);
+        setSize(firstAvailableSize(prod));
         // Pull the catalogue once, rank by relatedness, keep top 4.
         api.get("/api/products?limit=60").then((r) => {
           if (!alive) return;
@@ -105,7 +105,9 @@ const ProductDetails = () => {
 
   const wished = isWished(product._id);
   const soldOut = isOutOfStock(product);
-  const buyable = maxBuyable(product);
+  const sizes = sizesOf(product);
+  const sizeSold = isSizeOutOfStock(product, size);
+  const buyable = maxBuyable(product, size);
   const images = product.images?.length ? product.images : ["/img1.jpeg"];
   const prev = () => setImgIdx((i) => (i === 0 ? images.length - 1 : i - 1));
   const next = () => setImgIdx((i) => (i === images.length - 1 ? 0 : i + 1));
@@ -156,9 +158,20 @@ const ProductDetails = () => {
 
           <label className="pd-label">Select Size</label>
           <div className="pd-sizes">
-            {SIZES.map((s) => (
-              <button key={s} className={size === s ? "on" : ""} onClick={() => setSize(s)}>{s}</button>
-            ))}
+            {sizes.map((s) => {
+              const gone = isSizeOutOfStock(product, s);
+              return (
+                <button
+                  key={s}
+                  className={`${size === s ? "on" : ""}${gone ? " sold" : ""}`}
+                  disabled={gone}
+                  title={gone ? "Out of stock" : undefined}
+                  onClick={() => { setSize(s); setQty(1); }}
+                >
+                  {s}
+                </button>
+              );
+            })}
             <button className="pd-guide-link" onClick={() => setShowGuide((g) => !g)}>
               📏 {showGuide ? "Hide guide" : "Size guide"}
             </button>
@@ -180,9 +193,11 @@ const ProductDetails = () => {
             </div>
           )}
 
-          {soldOut ? (
+          {soldOut || sizeSold ? (
             <p className="pd-oos">
-              ✦ Out of stock right now — <a href="https://www.instagram.com/chatakh_" target="_blank" rel="noreferrer">DM us</a> to know when it's back.
+              {sizeSold && !soldOut
+                ? <>✦ Size {size} is out of stock — pick another size.</>
+                : <>✦ Out of stock right now — <a href="https://www.instagram.com/chatakh_" target="_blank" rel="noreferrer">DM us</a> to know when it's back.</>}
             </p>
           ) : (
             <>
@@ -199,10 +214,10 @@ const ProductDetails = () => {
           <div className="pd-actions">
             <button
               className={`qv-primary ${added ? "done" : ""}`}
-              disabled={soldOut}
-              onClick={() => { if (soldOut) return; addToCart({ ...product, size, qty }); setAdded(true); setShowAdded(true); }}
+              disabled={soldOut || sizeSold || !size}
+              onClick={() => { if (soldOut || sizeSold || !size) return; addToCart({ ...product, size, qty }); setAdded(true); setShowAdded(true); }}
             >
-              {soldOut ? "Out of Stock" : added ? "✓ Added to Bag" : "Add to Bag →"}
+              {soldOut || sizeSold ? "Out of Stock" : added ? "✓ Added to Bag" : "Add to Bag →"}
             </button>
             <button className={`qv-save ${wished ? "saved" : ""}`} onClick={() => toggleWishlist(product)}>
               {wished ? "♥" : "♡"}

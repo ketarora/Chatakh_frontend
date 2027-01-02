@@ -33,8 +33,8 @@ const CheckoutButton = ({ coupon = null }) => {
         if (!alive || !Array.isArray(data)) return;
         const byId = new Map(data.map((p) => [p._id, p]));
         const names = cart
-          .filter((i) => { const p = byId.get(i._id); return p ? isOutOfStock(p) : false; })
-          .map((i) => i.name);
+          .filter((i) => { const p = byId.get(i._id); return p ? isOutOfStock(p, i.size) : false; })
+          .map((i) => (i.size ? `${i.name} (${i.size})` : i.name));
         setLiveSold(names);
       })
       .catch(() => { /* offline — fall back to the snapshot below */ });
@@ -42,7 +42,7 @@ const CheckoutButton = ({ coupon = null }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const soldNames = [...new Set([...cart.filter(isOutOfStock).map((i) => i.name), ...liveSold])];
+  const soldNames = [...new Set([...cart.filter((i) => isOutOfStock(i, i.size)).map((i) => (i.size ? `${i.name} (${i.size})` : i.name)), ...liveSold])];
   const canOrder = soldNames.length === 0;
 const [address, setAddress] = useState({
   fullName: "",

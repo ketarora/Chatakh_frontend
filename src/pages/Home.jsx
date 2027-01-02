@@ -13,18 +13,18 @@ import { GridSkeleton } from "../components/Loader";
 // `pos` is the object-position focal point, set per photo after measuring each
 // one. Every source here is a different shape, and a plain "top center" crop
 // threw away 20-35% of the frame — that's what was cutting heads off:
-//   hero-twirl      692x803  (0.86) head at ~20%  → keep a little headroom
-//   house-bandhej  1200x1600 (0.75) head at ~38%  → sit just under the top
-//   house-threads   895x1280 (0.70) head at ~26%  → tall photo, bias downwards
-//   house-colors   1080x1064 (1.02) ~square      → centre
-//   cat-couple      853x1280 (0.67) heads at ~12% → barely crop the top
-//   house-acc      1280x960  (1.33) landscape    → centre
+//   hero-twirl      667x797  (0.84) lehengas     → keep a little headroom
+//   house-bandhej  1118x1400 (0.80) sheer shirt  → head near the top
+//   house-threads   730x771  (0.95) ~square      → centre, headroom for head
+//   house-colors    737x726  (1.02) ~square      → centre
+//   cat-couple      943x1082 (0.87) heads ~22%   → slightly under the top
+//   house-acc      1400x1371 (1.02) bangles      → centre
 const HERO_SLIDES = [
-  { img: "/house-bandhej.jpg", fallback: "/img3.jpeg", pos: "50% 30%", tag: "New launch 🎉", title: "Bandhej — The Sheer Edit", sub: "Hand-tied dots, sheer drapes", to: "/collections/bandhani" },
-  { img: "/hero-twirl.jpg", fallback: "/demo-1.jpg", pos: "50% 22%", tag: "New drop", title: "Twirl-tested lehengas", sub: "Festive fits that move with you", to: "/collections" },
-  { img: "/house-threads.jpg", fallback: "/threads of aura.png", pos: "50% 25%", tag: "Collection", title: "The Threads of Aura", sub: "Everyday luxe, woven by hand", to: "/collections/threads-of-aura" },
-  { img: "/house-colors.png", fallback: "/colors of aura.png", pos: "50% 50%", tag: "Collection", title: "The Colors of Aura", sub: "Nine festive moods, endless colour", to: "/collections/colors-of-aura" },
-  { img: "/cat-couple.jpg", fallback: "/demo-2.jpg", pos: "50% 8%", tag: "Couple", title: "Matchy, but make it fashion", sub: "His & her festive sets", to: "/collections?category=couple" },
+  { img: "/house-bandhej.jpg", fallback: "/img3.jpeg", pos: "50% 25%", tag: "New launch 🎉", title: "Bandhej — The Sheer Edit", sub: "Hand-tied dots, sheer drapes", to: "/collections/bandhani" },
+  { img: "/hero-twirl.jpg", fallback: "/demo-1.jpg", pos: "50% 35%", tag: "New drop", title: "Twirl-tested lehengas", sub: "Festive fits that move with you", to: "/collections" },
+  { img: "/house-threads.jpg", fallback: "/threads of aura.png", pos: "50% 30%", tag: "Collection", title: "The Threads of Aura", sub: "Everyday luxe, woven by hand", to: "/collections/threads-of-aura" },
+  { img: "/house-colors.jpg", fallback: "/colors of aura.png", pos: "50% 30%", tag: "Collection", title: "The Colors of Aura", sub: "Nine festive moods, endless colour", to: "/collections/colors-of-aura" },
+  { img: "/cat-couple.jpg", fallback: "/demo-2.jpg", pos: "50% 20%", tag: "Couple", title: "Matchy, but make it fashion", sub: "His & her festive sets", to: "/collections?category=couple" },
   { img: "/house-acc.jpg", fallback: "/cat-acc.jpg", pos: "50% 50%", tag: "Accessories", title: "The finishing touch", sub: "Jhumkas, juttis & side-ups", to: "/collections?category=accessories" },
 ];
 
@@ -309,10 +309,10 @@ const Insta = () => (
 
 /* ---------------- SHOP BY CATEGORY: colour-changing ---------------- */
 const CATS = [
-  { value: "men", label: "Men", note: "Bandhgalas to breezy kurtas", img: "/cat-men.jpg", fallback: "/demo-2.jpg", pos: "50% 18%", to: "/collections?category=men", c: "#00aeb2" },
+  { value: "men", label: "Men", note: "Bandhgalas to breezy kurtas", img: "/cat-men.jpg", fallback: "/demo-2.jpg", pos: "50% 25%", to: "/collections?category=men", c: "#00aeb2" },
   { value: "women", label: "Women", note: "Lehengas, co-ords & more", img: "/cat-women.jpg", fallback: "/demo-5.jpg", pos: "50% 10%", to: "/collections?category=women", c: "#ec0080" },
-  { value: "couple", label: "Couple", note: "Matchy-matchy, but make it fashion", img: "/cat-couple.jpg", fallback: "/demo-1.jpg", pos: "50% 8%", to: "/collections?category=couple", c: "#ffb300" },
-  { value: "unisex", label: "Unisex", note: "One rack, zero rules", img: "/cat-unisex.jpg", fallback: "/demo-4.jpg", pos: "50% 20%", to: "/collections?category=unisex", c: "#0ea5e9" },
+  { value: "couple", label: "Couple", note: "Matchy-matchy, but make it fashion", img: "/cat-couple.jpg", fallback: "/demo-1.jpg", pos: "50% 20%", to: "/collections?category=couple", c: "#ffb300" },
+  { value: "unisex", label: "Unisex", note: "One rack, zero rules", img: "/cat-unisex.jpg", fallback: "/demo-4.jpg", pos: "50% 40%", to: "/collections?category=unisex", c: "#0ea5e9" },
   { value: "accessories", label: "Accessories", note: "The cherry on top", img: "/cat-acc.jpg", fallback: "/img2.jpeg", pos: "62% 42%", to: "/collections?category=accessories", c: "#7c3aed" },
 ];
 
@@ -360,7 +360,7 @@ const ShopByCat = () => {
 const COLLECTION_CARDS = [
   { name: "Bandhej — The Sheer Edit", tag: "New launch", note: "Hand-tied dots, sheer drapes", img: "/house-bandhej.jpg", pos: "50% 28%", to: "/collections/bandhani" },
   { name: "The Threads of Aura", tag: "Collection", note: "Everyday luxe, woven by hand", img: "/house-threads.jpg", pos: "50% 20%", to: "/collections/threads-of-aura" },
-  { name: "The Colors of Aura", tag: "Collection", note: "Nine festive moods, endless colour", img: "/house-colors.png", pos: "50% 50%", to: "/collections/colors-of-aura" },
+  { name: "The Colors of Aura", tag: "Collection", note: "Nine festive moods, endless colour", img: "/house-colors.jpg", pos: "50% 30%", to: "/collections/colors-of-aura" },
   { name: "Accessories", tag: "Accessories", note: "Jhumkas, juttis & side-ups", img: "/house-acc.jpg", pos: "50% 50%", to: "/collections/accessories" },
 ];
 

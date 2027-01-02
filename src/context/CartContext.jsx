@@ -24,7 +24,7 @@ export const CartProvider = ({ children }) => {
   }, [cart]);
 
   const addToCart = (product) => {
-    const room = maxBuyable(product);
+    const room = maxBuyable(product, product.size);
     if (room <= 0) return false;
     const qty = Math.min(room, Math.max(1, product.qty || 1));
     setCart((prevCart) => {
@@ -53,7 +53,7 @@ export const CartProvider = ({ children }) => {
     setCart((prev) =>
       prev.map((p) =>
         lineKey(p) === `${id}__${size || "OS"}`
-          ? { ...p, qty: Math.max(1, Math.min(maxBuyable(p), (p.qty || 1) + delta)) }
+          ? { ...p, qty: Math.max(1, Math.min(maxBuyable(p, p.size), (p.qty || 1) + delta)) }
           : p
       )
     );

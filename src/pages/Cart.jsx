@@ -158,10 +158,10 @@ const Cart = () => {
                 <div className="qty-step">
                   <button onClick={() => updateQty(item._id, item.size, -1)} aria-label="Decrease quantity">−</button>
                   <b>{item.qty || 1}</b>
-                  <button onClick={() => updateQty(item._id, item.size, 1)} disabled={isOutOfStock(item)} aria-label="Increase quantity">+</button>
+                  <button onClick={() => updateQty(item._id, item.size, 1)} disabled={isOutOfStock(item, item.size)} aria-label="Increase quantity">+</button>
                 </div>
                 <b className="cart-line-total">₹{item.price * (item.qty || 1)}</b>
-                {isOutOfStock(item) && <p className="cart-oos">Out of stock now — remove it to checkout</p>}
+                {isOutOfStock(item, item.size) && <p className="cart-oos">Out of stock now — remove it to checkout</p>}
               </div>
               <button onClick={() => removeFromCart(item._id, item.size)} className="cart-remove">Remove</button>
             </div>
