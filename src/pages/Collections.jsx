@@ -8,7 +8,7 @@ import { curate, storefrontList } from "../utils/catalog";
 import { GridSkeleton } from "../components/Loader";
 
 const MAIN = [
-  { value: "bandhani", name: "Bandhej - The Sheer Edit", img: "/house-bandhej.jpg", fallback: "/img3.jpeg", tag: "New Launch 🎉", pos: "50% 28%" },
+  { value: "bandhani", name: "Bandhej - The Sheer Edit", img: "/house-bandhej.jpg", fallback: "/img3.jpeg", tag: "New Launch 🎉", pos: "50% 22%" },
   { value: "threads-of-aura", name: "The Threads of Aura", img: "/house-threads.jpg", fallback: "/threads of aura.png", tag: "Collection" },
   { value: "colors-of-aura", name: "The Colors of Aura", img: "/house-colors.jpg", fallback: "/colors of aura.png", tag: "Collection" },
   { value: "accessories", name: "Accessories", img: "/house-acc.jpg", fallback: "/cat-acc.jpg", tag: "Accessories" },
