@@ -16,7 +16,7 @@ import { GridSkeleton } from "../components/Loader";
 //   hero-twirl      667x797  (0.84) lehengas     → keep a little headroom
 //   house-bandhej   780x899  (0.87) couple       → a little headroom
 //   house-threads   730x771  (0.95) ~square      → centre, headroom for head
-//   house-colors   1080x1064 (1.01) ~square      → centre
+//   house-colors   986x986   (1.00) square       → centre
 //   cat-couple      943x1082 (0.87) heads ~22%   → slightly under the top
 //   house-acc      1278x1600 (0.80) bangles      → centre
 const HERO_SLIDES = [
