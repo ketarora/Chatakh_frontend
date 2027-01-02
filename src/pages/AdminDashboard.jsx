@@ -243,7 +243,7 @@ const AdminDashboard = () => {
     }
 
     if (!Array.isArray(form.sizes) || form.sizes.length === 0) {
-      alert("Please select at least one available size");
+      alert("Please tick at least one size that is in stock");
       return;
     }
 
@@ -311,7 +311,7 @@ const AdminDashboard = () => {
     }
 
     if (!Array.isArray(form.sizes) || form.sizes.length === 0) {
-      alert("Please select at least one available size");
+      alert("Please tick at least one size that is in stock");
       return;
     }
 
@@ -516,7 +516,7 @@ const AdminDashboard = () => {
               onChange={(e) => setForm({ ...form, price: e.target.value })}
             />
             <div className="border-2 border-gray-200 rounded-xl px-4 py-3 md:col-span-2">
-              <p className="text-sm font-semibold text-slate-900 mb-2">Available sizes (untick sizes this piece does not come in)</p>
+              <p className="text-sm font-semibold text-slate-900 mb-2">Available sizes — tick only the sizes you have in stock (one piece = one size)</p>
               <div className="flex flex-wrap gap-4 mb-3">
                 {SIZES.map((s) => (
                   <label key={s} className="flex items-center gap-2 text-sm font-semibold text-slate-700">
@@ -534,7 +534,7 @@ const AdminDashboard = () => {
               </div>
               <input
                 className="w-full border-2 border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:border-slate-900 transition-colors duration-300 text-slate-900 font-medium"
-                placeholder="Stock Quantity (pieces)"
+                placeholder="Stock Quantity (total pieces)"
                 type="number"
                 min="0"
                 value={form.stock}
@@ -662,7 +662,7 @@ const AdminDashboard = () => {
                 onChange={(e) => setForm({ ...form, price: e.target.value })}
               />
               <div className="border-2 border-gray-200 rounded-xl px-4 py-3 md:col-span-2">
-                <p className="text-sm font-semibold text-slate-900 mb-2">Available sizes (untick sizes this piece does not come in)</p>
+                <p className="text-sm font-semibold text-slate-900 mb-2">Available sizes — tick only the sizes you have in stock (one piece = one size)</p>
                 <div className="flex flex-wrap gap-4 mb-3">
                   {SIZES.map((s) => (
                     <label key={s} className="flex items-center gap-2 text-sm font-semibold text-slate-700">
@@ -680,7 +680,7 @@ const AdminDashboard = () => {
                 </div>
                 <input
                   className="w-full border-2 border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:border-slate-900 transition-colors duration-300 text-slate-900 font-medium"
-                  placeholder="Stock Quantity (pieces)"
+                  placeholder="Stock Quantity (total pieces)"
                   type="number"
                   min="0"
                   value={form.stock}

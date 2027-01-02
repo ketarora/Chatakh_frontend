@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import { useWishlist } from "../context/WishlistContext";
 import { getImageUrl } from "../utils/image";
-import { isOutOfStock, isSizeOutOfStock, sizesOf, firstAvailableSize } from "../utils/stock";
+import { isOutOfStock, isSizeOutOfStock, sizesOf, firstAvailableSize, hasPartialStock } from "../utils/stock";
 
 // Pinterest-style quick view modal: big image, save, shop.
 const QuickView = ({ product, onClose }) => {
@@ -48,6 +48,8 @@ const QuickView = ({ product, onClose }) => {
   const sold = isOutOfStock(product);
   const sizes = sizesOf(product);
   const sizeSold = isSizeOutOfStock(product, size);
+  const partial = hasPartialStock(product);
+  const inStock = sizes.filter((s) => !isSizeOutOfStock(product, s));
 
   return (
     <div className="qv-backdrop" onClick={onClose}>
@@ -122,6 +124,13 @@ const QuickView = ({ product, onClose }) => {
               );
             })}
           </div>
+          {sold ? (
+            <p className="qv-oos">Out of stock right now — DM us to know when it's back.</p>
+          ) : sizeSold ? (
+            <p className="qv-oos">Size {size} is out of stock. Available in {inStock.join(", ")} — pick another size.</p>
+          ) : partial ? (
+            <p className="qv-size-note">Available in {inStock.join(", ")} only — other sizes are out of stock.</p>
+          ) : null}
           <div className="qv-actions">
             <button className="qv-primary" disabled={sold || sizeSold || !size} onClick={() => { if (sold || sizeSold || !size) return; addToCart({ ...product, size, qty: 1 }); onClose?.(); navigate("/cart"); }}>
               {sold || sizeSold ? "Out of stock" : "Add to bag →"}

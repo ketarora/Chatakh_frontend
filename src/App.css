@@ -902,6 +902,9 @@ html, body { max-width: 100%; overflow-x: clip; }
    ===================================================================== */
 .pd-gallery, .pd-info, .story-copy, .aura-copy, .aura-media, .cart-summary { min-width: 0; }
 .pd-sizes { flex-wrap: wrap; align-items: center; }
+.pd-size-note { font-size: 12.5px; color: var(--muted); margin: 10px 0 0; line-height: 1.5; }
+.qv-size-note { font-size: 12.5px; color: var(--muted); margin: 10px 0 0; line-height: 1.5; }
+.qv-oos { font-size: 12.5px; font-weight: 700; color: #b45309; margin: 10px 0 0; line-height: 1.5; }
 .pd-sizes .pd-guide-link { margin-left: 4px; padding: 8px 4px; white-space: nowrap; }
 .pd-thumbs { flex-wrap: wrap; }
 .pd-actions > button { min-width: 0; }

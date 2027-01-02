@@ -7,7 +7,7 @@ import { getImageUrl } from "../utils/image";
 import { PageLoader } from "../components/Loader";
 import ProductCard from "../components/ProductCard";
 import { DEFAULT_SHIPPING_CHARGE, FREE_SHIPPING_THRESHOLD } from "../utils/shipping";
-import { isOutOfStock, isSizeOutOfStock, maxBuyable, sizesOf, firstAvailableSize } from "../utils/stock";
+import { isOutOfStock, isSizeOutOfStock, maxBuyable, sizesOf, firstAvailableSize, hasPartialStock } from "../utils/stock";
 
 // Smart relatedness: collection > category > subtype > price band > shared words.
 const scoreRelated = (p, base) => {
@@ -107,6 +107,8 @@ const ProductDetails = () => {
   const soldOut = isOutOfStock(product);
   const sizes = sizesOf(product);
   const sizeSold = isSizeOutOfStock(product, size);
+  const partial = hasPartialStock(product);
+  const inStock = sizes.filter((s) => !isSizeOutOfStock(product, s));
   const buyable = maxBuyable(product, size);
   const images = product.images?.length ? product.images : ["/img1.jpeg"];
   const prev = () => setImgIdx((i) => (i === 0 ? images.length - 1 : i - 1));
@@ -176,6 +178,10 @@ const ProductDetails = () => {
             </button>
           </div>
 
+          {partial && !sizeSold && (
+            <p className="pd-size-note">✦ Available in <b>{inStock.join(", ")}</b> only — other sizes are out of stock.</p>
+          )}
+
           {showGuide && (
             <div className="pd-guide">
               <table>
@@ -195,7 +201,7 @@ const ProductDetails = () => {
           {soldOut || sizeSold ? (
             <p className="pd-oos">
               {sizeSold && !soldOut
-                ? <>✦ Size {size} is out of stock — pick another size.</>
+                ? <>✦ Size {size} is out of stock. Available in <b>{inStock.join(", ")}</b> — please pick another size.</>
                 : <>✦ Out of stock right now — <a href="https://www.instagram.com/chatakh_" target="_blank" rel="noreferrer">DM us</a> to know when it's back.</>}
             </p>
           ) : (

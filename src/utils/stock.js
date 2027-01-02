@@ -52,6 +52,15 @@ export const firstAvailableSize = (product) => {
   return sizes.find((s) => !isSizeOutOfStock(product, s)) || sizes[0] || "";
 };
 
+// Sizes that cannot be bought right now.
+export const outSizesOf = (product) =>
+  sizesOf(product).filter((s) => isSizeOutOfStock(product, s));
+
+// Product is in stock, but some sizes are not — show the "pick your size"
+// hint so the customer knows to check before ordering.
+export const hasPartialStock = (product) =>
+  !isOutOfStock(product) && outSizesOf(product).length > 0;
+
 // How many pieces one order may take for a size: the lower of stock and the
 // site's 10-per-line cap. Unknown stock keeps the cap.
 export const maxBuyable = (product, size, cap = 10) => {
